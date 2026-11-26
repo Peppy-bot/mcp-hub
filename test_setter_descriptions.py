@@ -22,9 +22,9 @@ count.
 
 Each target of each exposure document is in one of two explicit lists, so
 its author decides whether the rule covers it. COVERED_TARGETS holds every
-target of the simulated world's document, the posture, limb and base moves,
-the stop, the motion planner, the navigator, the navigator's maps and the
-brain's model of the robots' document, and the stack and the fleet of the
+target of the simulated world's document, the posture, limb, base and lift
+moves, the stop, the motion planner, the navigator, the navigator's maps and
+the brain's model of the robots' document, and the stack and the fleet of the
 framework's document. A target that names a daemon interface is read as a
 target that names a contract: its setters are the entries of its services
 and actions too.
@@ -89,8 +89,8 @@ COVERED_TARGETS = {
         "sweep",
     ),
     ROBOT_DOCUMENT: (
-        "postures", "limb_motion", "robot_stop", "base_motion", "planner", "navigator", "room_map",
-        "brain_model",
+        "postures", "limb_motion", "robot_stop", "base_motion", "lift_motion", "planner", "navigator",
+        "room_map", "brain_model",
     ),
     FRAMEWORK_DOCUMENT: ("stack", "fleet"),
     WORKFLOW_DOCUMENT: ("director",),
@@ -106,6 +106,7 @@ UNCOVERED_TARGETS = {
         "guide": NO_SETTER,
         "limb_state": NO_SETTER,
         "base_state": NO_SETTER,
+        "lift_state": NO_SETTER,
         "collision": NO_SETTER,
         "motor_health": NO_SETTER,
         "alerts": NO_SETTER,
@@ -184,6 +185,7 @@ COVERED_SETTERS = {
             "robot.stop",
             "robot.drive_base",
             "robot.move_base",
+            "robot.move_lift",
             "planner.plan_joint_path",
             "planner.plan_cartesian_path",
             "planner.clear_occupancy_map",
