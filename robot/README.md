@@ -43,6 +43,8 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `robot.drive_base`          | `base_motion:v1` `drive_base`       | task, 125 s                     |
 | `robot.move_base`           | `base_motion:v1` `move_base`        | task, 125 s                     |
 | `robot.describe_base`       | `base_state:v1` `describe_base`     | read only, 2 s                  |
+| `robot.move_lift`           | `lift_motion:v1` `move_lift`        | task, 125 s                     |
+| `robot.describe_lift`       | `lift_state:v1` `describe_lift`     | read only, 2 s                  |
 | `navigator.navigate_to_pose` | `base_navigation:v1` `navigate_to_pose` | task, 60 s progress window |
 | `navigator.spin`            | `base_navigation:v1` `spin`         | task, 60 s progress window      |
 | `navigator.drive_on_heading` | `base_navigation:v1` `drive_on_heading` | task, 60 s progress window |
@@ -63,6 +65,7 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `robot.limb_state`          | `limb_state:v1` `limb_states`       | resource, 5 Hz at most, 2 s fresh |
 | `robot.collision_status`    | `collision_status:v1` `collision_status` | resource, 5 Hz at most     |
 | `robot.base_state`          | `base_state:v1` `base_states`       | resource, 5 Hz at most, 2 s fresh |
+| `robot.lift_state`          | `lift_state:v1` `lift_states`       | resource, 5 Hz at most, 2 s fresh |
 | `navigator.map_pose`        | `room_map:v1` `map_poses`           | resource, 5 Hz at most, 2 s fresh |
 
 `robot.move_arm`, `robot.move_arm_joints`, `robot.execute_joint_path` and `robot.move_gripper` name
@@ -78,10 +81,10 @@ between the driven wheels of a differential base. A velocity names its `frame` a
 by the same rule.
 `robot.check_arm_move` says whether a `robot.move_arm` goal has a plan, and moves nothing.
 `robot.stop` ends every planned move in flight on the robot, whoever started it, through the
-robot's backbone, which implements `robot_stop`. Then each arm holds where it stands, each gripper
-holds where it was commanded to be when the stop came, no gripper opens, and a mobile base comes to
-rest at its deceleration limits and is held at rest against the leader that streams velocities to
-it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move with
+robot's backbone, which implements `robot_stop`. Then each arm, and a lift whose move it ended,
+holds where it stands, each gripper holds where it was commanded to be when the stop came, no
+gripper opens, and a mobile base comes to rest at its deceleration limits and is held at rest
+against the leader that streams velocities to it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move with
 `contact_gap_m` above 0 also ends on contact: it completes with `ended_on_contact` true once the
 measured grasp point falls farther behind its command than the gap, as it does when the arm sets a
 held item down. After an arm move that ended on contact, failed or was cancelled, the arm holds
@@ -103,7 +106,20 @@ leader streams to the base with `leader_streaming`, and a move while another run
 ends. `robot.describe_base` reports the base's odometry source, the limits of its velocity along x
 and y and of its turn rate, each with its acceleration, deceleration, deadband and rest bound, and
 its outline in the robot frame, and the `robot.base_state` resource where its odometry places it in
-`odom`, the velocity it executes in the robot frame, and its mode. On a robot with a navigator,
+`odom`, the velocity it executes in the robot frame, and its mode. On a robot with a lift, the part
+that carries others, such as the arms, on one joint along +Z of the robot frame,
+`robot.describe_lift` reports the lift's joint, the limits of its motion, its named states and the
+length of its step, the `robot.lift_state` resource the position and the velocity of its joint, and
+`robot.move_lift` moves the joint to a `joint_position` and waits until it settles there, reporting
+`final_joint_position` and how long the call took. A lift runs one move at a time, never together
+with an arm, gripper or posture move, and on a mobile base only while the base rests, the move
+holding the base until it ends. A move is checked in this order: a value it does not take, a target
+farther than 0.001 m outside the limits and a move the lift cannot run within 60 s are refused
+with `rejected`, a move while the lift's position sensing or the base's motion sensing is silent
+with `resource_unavailable`, a move while another lift move or an arm, gripper or posture move runs
+with `precondition_failed`, a move while a leader streams to the base with `leader_streaming`, and
+a move while the base moves or another move holds it with `precondition_failed`.
+On a robot with a navigator,
 `navigator.navigate_to_pose` drives its mobile base to a `target` pose around what the robot's
 sensors have seen, the 2-D lidars and depth cameras fixed to the base: it plans a path, plans again
 as the sensors see more, slows and stops the base before an obstacle ahead and before a drop in the
@@ -245,6 +261,8 @@ The server's `instructions` tell a model:
 - how a mobile base moves, in which frame each base move places its target or its velocity and
   gives its result, and that a base runs one move at a time, a navigator goal replacing the
   navigator's goal that runs;
+- how a lift moves: one `robot.move_lift` at a time, never together with an arm, gripper or posture
+  move, and on a mobile base only while the base rests, the move holding the base until it ends;
 - how a navigator maps a room, saves and loads the map and localizes the base in it, and the map
   rule: the loaded map, the map frame, when the base is localized, the map names, where the maps are
   saved, the read of the base's odometry source that three of its tools wait for, and the order of a
@@ -262,6 +280,8 @@ The server's `instructions` tell a model:
   navigator goal with `resource_unavailable`;
 - that an arm move completes only once the measured arm settled within the tolerances the call
   names, and fails with `timeout` otherwise, and that a gripper move never fails on its settle;
+- that a deadline counts wall time while the goals of a lift and a base run on the robot's clock,
+  so in a simulation slower than real time a long move can outlast its call;
 - what the result of `robot.move_to_ready` and `robot.move_to_home` reports.
 
 A client can read this endpoint alone, on the physical robots or for one task, so no text of the
