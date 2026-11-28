@@ -13,8 +13,9 @@ A model starts with the listing:
 | `robot.list` | read only, 2 s |
 
 It lists every robot present. Each entry carries `robot`, the name every other tool takes;
-`tools`, the tools that robot answers: the `robot.` tools, and the `brain.`, `recorder.` and
-`planner.` tools of its brain, its recorder and its motion planner where it has them;
+`tools`, the tools that robot answers: the `robot.` tools, and the `brain.`, `recorder.`,
+`planner.` and `navigator.` tools of its brain, its recorder, its motion planner and its navigator
+where it has them;
 `resources`, the resources it publishes, each read at `peppy://resource/<name>`; `members`, its
 camera names under `camera` (color) and `depth_camera` (carrying depth), and its motor-bearing
 components under `motor_health` and `alerts`; `identity`, its model and the machine hosting it;
@@ -37,35 +38,87 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `robot.move_arm_joints`     | `limb_motion:v1` `move_arm_joints`  | task, 125 s                     |
 | `robot.execute_joint_path`  | `limb_motion:v1` `execute_joint_path` | task, 125 s                   |
 | `robot.move_gripper`        | `limb_motion:v1` `move_gripper`     | task, 65 s                      |
-| `robot.stop`                | `limb_motion:v1` `stop`             | mutating, 2 s                   |
+| `robot.stop`                | `robot_stop:v1` `stop`              | mutating, 2 s                   |
 | `robot.check_arm_move`      | `limb_motion:v1` `check_arm_move`   | read only, 5 s                  |
+| `robot.drive_base`          | `base_motion:v1` `drive_base`       | task, 125 s                     |
+| `robot.move_base`           | `base_motion:v1` `move_base`        | task, 125 s                     |
+| `robot.describe_base`       | `base_state:v1` `describe_base`     | read only, 2 s                  |
+| `navigator.navigate_to_pose` | `base_navigation:v1` `navigate_to_pose` | task, 60 s progress window |
+| `navigator.spin`            | `base_navigation:v1` `spin`         | task, 60 s progress window      |
+| `navigator.drive_on_heading` | `base_navigation:v1` `drive_on_heading` | task, 60 s progress window |
+| `navigator.back_up`         | `base_navigation:v1` `back_up`      | task, 60 s progress window      |
+| `navigator.clear_grid`      | `base_navigation:v1` `clear_grid`   | mutating, 2 s                   |
 | `robot.describe_sensors`    | `sensor_mounts:v1` `describe_sensors` | read only, 2 s                |
 | `robot.lookup_transform`    | `transform_lookup:v1` `lookup_transform` | read only, 3 s: a wait of at most 1 s, then the read |
 | `robot.describe_workspace`  | `workspace:v1` `describe_workspace` | read only, 15 s                 |
 | `robot.check_positions`     | `workspace:v1` `check_positions`    | read only, 15 s                 |
 | `robot.limb_state`          | `limb_state:v1` `limb_states`       | resource, 5 Hz at most, 2 s fresh |
 | `robot.collision_status`    | `collision_status:v1` `collision_status` | resource, 5 Hz at most     |
+| `robot.base_state`          | `base_state:v1` `base_states`       | resource, 5 Hz at most, 2 s fresh |
 
 `robot.move_arm`, `robot.move_arm_joints`, `robot.execute_joint_path` and `robot.move_gripper` name
-limbs as the listing reports them under `limbs`. A pose is in the robot frame: fixed to the robot's
-base, its origin the point the base stands on, +X the way the robot faces, +Y to its left, +Z up.
+limbs as the listing reports them under `limbs`. Every point and pose names its `frame` and its
+`timestamp`, by the frame rule of the server's `instructions`: a frame of the robot's tree, which a
+call leaves out for the robot frame, the frame whose name `robot.describe_sensors` gives in
+`robot_frame`, fixed to the robot's base, its origin where the robot's URDF puts its root link, +X
+the way the robot faces, +Y to its left, +Z up; and an RFC 3339 time on the robot's clock, which a
+call leaves out for the latest time. The robot places a pose by its tree at its timestamp when it
+takes the call, so a pose read before the robot moved names the same place after. On a wheeled
+base the robot frame's origin is on the floor at the point the base turns about in place, midway
+between the driven wheels of a differential base. A velocity names its `frame` and its `timestamp`
+by the same rule.
 `robot.check_arm_move` says whether a `robot.move_arm` goal has a plan, and moves nothing.
-`robot.stop` ends every planned move in flight on the robot, whoever started it. Then each arm
-holds where it stands, each gripper holds where it was commanded to be when the stop came, and no
-gripper opens. An arm move with `contact_gap_m` above 0 also ends on contact: it completes with
-`ended_on_contact` true once the measured grasp point falls farther behind its command than the gap,
-as it does when the arm sets a held item down. After an arm move that ended on contact, failed or was
-cancelled, the arm holds where it stands. `robot.move_to_ready`
-and `robot.move_to_home` report `arm_names`, `positions` and `orientations`: the grasp point of each
-arm in the robot frame, measured when the move ended. The three arrays are empty when the robot has
-no fresh measured pose of an arm. `robot.move_gripper` answers once the gripper stands still, or at
-its settle timeout. Its `final_opening` is the opening measured then: the target, where an object or
-the effort cap holds the jaws, or wherever they stood at the timeout.
+`robot.stop` ends every planned move in flight on the robot, whoever started it, through the
+robot's backbone, which implements `robot_stop`. Then each arm holds where it stands, each gripper
+holds where it was commanded to be when the stop came, no gripper opens, and a mobile base comes to
+rest at its deceleration limits and is held at rest against the leader that streams velocities to
+it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move with
+`contact_gap_m` above 0 also ends on contact: it completes with `ended_on_contact` true once the
+measured grasp point falls farther behind its command than the gap, as it does when the arm sets a
+held item down. After an arm move that ended on contact, failed or was cancelled, the arm holds
+where it stands. A robot that is a mobile base has no limbs: the listing reports its `limbs` as null, with a note
+under `notes`. `robot.move_base` moves it to a `target` pose, which the robot places in `odom`, and
+`robot.drive_base` drives it at one `velocity` for a time, which the robot places in the robot
+frame and drives in it as the base moves, each by the frame rule when the robot takes the call.
+`odom` is the robot frame where the base stood when its odometry started, fixed to the floor. Both
+moves report `final_pose`, where the base's odometry placed the robot frame in `odom` when the move
+ended, and how long the call took, and check no obstacle; `robot.move_base` steers by the base's
+odometry. A base runs one move at a time. A move is checked in this order: a value it does not take
+is refused with `rejected`, a target or a velocity the robot cannot place with a kind of the frame
+rule, a placed target or velocity off the floor's plane or outside the base's limits with
+`rejected`, a move while the base's motion sensing is silent with `resource_unavailable`, a move
+while the base's mode is neither standing nor moving with `precondition_failed`, a move while a
+leader streams to the base with `leader_streaming`, and a move while another runs with
+`precondition_failed`. A leader that streams during a move does not move the base until the move
+ends. `robot.describe_base` reports the base's odometry source, the limits of its velocity along x
+and y and of its turn rate, each with its acceleration, deceleration, deadband and rest bound, and
+its outline in the robot frame, and the `robot.base_state` resource where its odometry places it in
+`odom`, the velocity it executes in the robot frame, and its mode. On a robot with a navigator,
+`navigator.navigate_to_pose` drives its mobile base to a `target` pose around what the robot's
+sensors have seen, the depth cameras fixed to the base: it plans a path, plans again as the
+sensors see more, slows and stops the base before an obstacle ahead and before a drop in the
+floor, and, when a try fails, empties its grid, turns in place, waits and backs up, once each,
+before it fails with `no_path` or `blocked`. `navigator.spin` turns the base in place, and
+`navigator.drive_on_heading` and `navigator.back_up` drive it straight ahead and back, each
+sweeping the base's padded footprint ahead of the move. Each runs in `odom` and gives its result
+there, keeps the base's footprint clear and no part outside it, and replaces the navigator's goal
+that runs; a `target` in `map` is refused with `not_localized` while no map is loaded. A call
+waits on them while the goal reports, at least once a second, and fails after 60 s with no
+report, the goal running on. `navigator.clear_grid` empties the navigator's grid of the floor.
+`robot.move_to_ready`
+and `robot.move_to_home` report `frame`, `timestamp`, `arm_names` and `grasp_points`: the grasp
+point of each arm in the robot frame, at the time the robot measured it when the move ended.
+`arm_names` and `grasp_points` are empty when the robot has no fresh measured pose of an arm.
+`robot.move_gripper` answers once the gripper stands still, or at its settle timeout. Its
+`final_opening` is the opening measured then: the target, where an object or the effort cap holds
+the jaws, or wherever they stood at the timeout.
 `robot.describe_sensors` names the robot frame and the frame of each sensor of the robot's design
 in the robot's tree of frames, with the arm that carries it, and `robot.lookup_transform` places
-one frame of the tree in another at a time, such as a camera's frame in the robot frame at the
-capture time of a picture, so a pixel and its depth become a point `robot.move_arm` takes. A
-lookup that fails gives `unknown_frame`, `no_chain`, `extrapolation` or `broken_tree`.
+one frame of the tree, where it stood at one time, in another as it stands at a time, such as a
+camera's frame at the capture time of a picture in the robot frame now. A pixel and its depth
+become a point of the frame the picture's header names, which `robot.move_arm` takes with the
+picture's timestamp. A call whose frame or time the robot cannot place gives `unknown_frame`,
+`no_chain`, `extrapolation` or `broken_tree`.
 `robot.describe_workspace` says where on a flat surface at a given height the robot can
 work, with the largest rectangle in the robot frame to put items in, and `robot.check_positions`
 whether it can work given points: which arm reaches each, and for a point no arm reaches, how far
@@ -91,9 +144,9 @@ under `members`:
 
 The one `depth_stream` member of a depth camera is published twice: the picture for a model to see
 how far things are, and the samples for a program to compute with. A read of an image resource
-gives the message without its frame as JSON, and the frame as a blob. A picture tool answers with
-the frame as an image, which is what a model sees, so the two pictures are tools too and the
-samples stay a resource.
+gives the message without its `data` as JSON, its `header` naming the camera's frame, and the
+picture as a blob. A picture tool answers with the picture as an image, which is what a model
+sees, so the two pictures are tools too and the samples stay a resource.
 
 The motor-bearing components of a robot, an OpenArm's arm and gripper drivers or an SO-101's
 follower, are named in the resource, as the listing gives them under `members`:
@@ -115,8 +168,8 @@ A robot with a brain answers `brain.scan_items`, `brain.identify_item`, `brain.g
 `item_manipulation:v1`, `brain_model:v1`), and one with a recorder
 `recorder.record_episode` (`episode_recording:v1`), confirmation gated. A scan and an identify
 report each item's region in the picture `depth_camera.look` gives for the camera they name, with
-the frame's size and capture time. Resources are published per
-robot, `alpha/robot.limb_state`, `alpha/wrist_left/camera.latest_frame`,
+the picture's size, and each item's point in the robot frame at that picture's capture time.
+Resources are published per robot, `alpha/robot.limb_state`, `alpha/wrist_left/camera.latest_frame`,
 `alpha/chest/depth_camera.latest_depth_samples`, `alpha/left_arm_inst/alerts.active`, and the
 server sends `resources/list_changed` when a join or a removal changes the list.
 
@@ -150,14 +203,23 @@ Every contract is pinned by sha256 to the document this exposure was written aga
 cameras' brightness and contrast stay private. The server's `instructions` tell a model:
 
 - to list first, and that what a robot cannot do through these tools, it cannot do;
-- how to address the limbs, and which units and robot frame apply;
+- how to address the limbs, that a mobile base has none, which units apply, and the frame rule:
+  the frame and the timestamp of every point, pose and velocity, and the kinds of a call whose
+  frame the robot cannot place;
+- how a mobile base moves, in which frame each base move places its target or its velocity and
+  gives its result, and that a base runs one move at a time, a navigator goal replacing the
+  navigator's goal that runs;
 - that a robot's motor health and alerts are resources, one of each per component named under
   `members`;
 - to call `robot.move_to_ready` before any `robot.move_arm`;
-- that no robot move checks the floor, a table, an object or a held item;
+- that no move of the `robot.` tools checks the floor, a table, an object or a held item, and no
+  base move of them an obstacle, and that the `navigator.` tools drive a base around what the
+  robot's sensors see;
 - how a call that a robot refuses, or that fails, ends: with `outcome`, `failure_kind` and
-  `message`, the kinds of every robot and the kinds of the tools (`unreachable`,
-  `leader_streaming`, `not_found`), and how a cancelled move gives its reason and its result;
+  `message`, the kinds of every robot and the kinds of the tools (`unreachable`, `blocked`,
+  `not_localized`, `leader_streaming`, `not_found`), how a cancelled move gives its reason and
+  its result, and that a robot stop during a silence of the base's motion sensing ends a
+  navigator goal with `resource_unavailable`;
 - that an arm move completes only once the measured arm settled within the tolerances the call
   names, and fails with `timeout` otherwise, and that a gripper move never fails on its settle;
 - what the result of `robot.move_to_ready` and `robot.move_to_home` reports.
@@ -176,16 +238,16 @@ begins with `After the call,`, as [Writing tool texts](../README.md#writing-tool
 The [launchers hub](https://github.com/Peppy-bot/launchers-hub) serves the exposure as the
 `robot_control` axis of every launcher with robots, deployed by `simulation_mcp` and selected with
 `--with robot_control` on the others, one server for the stack, `mcp/fragments/robot_control.json5`.
-Every robot beside it is listed with its identity, its limb state and where its design lets it
-work, where it carries its sensors and where each of its frames stands, on an OpenArm with its
-collision readout too, on an OpenArm v2 with its
-motion planner, on the physical robots with their drivers' motor health and alerts, with the
-backbone's moves, and with its brain and recorder whenever they run; its camera rig adds the cameras,
-`cameras` on hardware and `cameras_sim` in simulation, so a robot without a rig is listed with no
-camera. The server reads
-one clock, the simulation's beside a simulation and wall time on the physical robots, so a stack
-under it is real or simulated. A join adds its robot to the running server and a removal takes
-it out, whether it comes from the command line or from `stack.join` and `stack.remove` on the
+Every robot beside it is listed with its identity, where it carries its sensors and where each of
+its frames stands. An arm robot is listed with its limb state and where its design lets it work,
+on an OpenArm with its collision readout too, on an OpenArm v2 with its motion planner, on the
+physical robots with their drivers' motor health and alerts, with the backbone's moves, and with its
+brain and recorder whenever they run. A mobile base is listed with its base state and its moves, its
+backbone's, and its navigator's when it runs one. A robot's camera rig adds the cameras, `cameras`
+on hardware and `cameras_sim` in simulation, so a robot without a rig is listed with no camera. The
+server reads one clock, the simulation's beside a simulation and wall time on the physical robots,
+so a stack under it is real or simulated. A join adds its robot to the running server and a removal
+takes it out, whether it comes from the command line or from `stack.join` and `stack.remove` on the
 framework's endpoint:
 
 ```sh
@@ -242,7 +304,9 @@ uv run robot_control_demo.py demo --robot alpha
 title, the instructions, and every tool with its description, the camera tools included. `list`
 calls `robot.list` and prints every robot with its limbs, its cameras, the tools it answers and
 the resources it publishes. Each move has a subcommand naming its robot; the script drives the
-moves alone and reads no camera. `demo` brings the robot's arms to ready, closes and opens every
+moves alone and reads no camera. `move-arm` gives its pose in the robot frame, whose name it reads
+from `robot.describe_sensors`, with no timestamp, for the latest time, and with no orientation when
+`--orientation` is left out. `demo` brings the robot's arms to ready, closes and opens every
 gripper the listing gives it, and returns home, stopping at the first move that does not complete.
 `--endpoint <url>` points the script at another endpoint. Ctrl-C cancels the move in flight
 through `tasks/cancel` and waits for the robot to settle.
