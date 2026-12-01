@@ -38,7 +38,7 @@ A document is one catalog, one `instructions` block and one endpoint, so a famil
 - the framework's, `http://127.0.0.1:8903/framework_controls/v1/mcp`;
 - the workflows', `http://127.0.0.1:8904/workflow_controls/v1/mcp`, beside the workflow director.
 
-`--with world_control=none` leaves the simulated world's and the workflows' out. The `workflow_control` option of `so101_simulation` and `physical` adds the workflows' endpoint beside the workflow director.
+`--with world_control=none` leaves the simulated world's out. The workflows' endpoint runs beside the workflow director in every launch of `simulation_mcp`, on the one option of its `workflow_control` axis. `physical` deploys the same option, which `--with workflow_control=none` switches off, and `--with workflow_control` turns it on in `so101_simulation`.
 
 A client that moves to the physical robots drops its `simulation` entry and keeps its `framework_controls` entry: each launcher of the launchers hub that serves the robots' endpoint deploys the framework's endpoint beside it, so a client can halt every stack. The launcher of the physical robots leaves the `stack` target vacant, so there the endpoint serves the `fleet` tools alone.
 
