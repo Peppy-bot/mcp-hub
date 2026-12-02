@@ -47,6 +47,9 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `navigator.spin`            | `base_navigation:v1` `spin`         | task, 60 s progress window      |
 | `navigator.drive_on_heading` | `base_navigation:v1` `drive_on_heading` | task, 60 s progress window |
 | `navigator.back_up`         | `base_navigation:v1` `back_up`      | task, 60 s progress window      |
+| `navigator.navigate_through_poses` | `base_navigation:v1` `navigate_through_poses` | task, 60 s progress window |
+| `navigator.compute_path`    | `base_navigation:v1` `compute_path` | task, 15 s                      |
+| `navigator.follow_path`     | `base_navigation:v1` `follow_path`  | task, 60 s progress window      |
 | `navigator.clear_grid`      | `base_navigation:v1` `clear_grid`   | mutating, 2 s                   |
 | `navigator.get_map_state`   | `room_map:v1` `get_map_state`       | read only, 2 s                  |
 | `navigator.start_mapping`   | `room_map:v1` `start_mapping`       | mutating, 4 s                   |
@@ -108,12 +111,21 @@ its outline in the robot frame, and the `robot.base_state` resource where its od
 sensors have seen, the 2-D lidars and depth cameras fixed to the base: it plans a path, plans again
 as the sensors see more, slows and stops the base before an obstacle ahead and before a drop in the
 floor, and, when a try fails, empties its grid, turns in place, waits and backs up, once each,
-before it fails with `no_path` or `blocked`. `navigator.spin` turns the base in place, and
+before it fails with `no_path` or `blocked`. `navigator.navigate_through_poses` drives the base
+through `poses` in their order to the last, with no rest at a pose before it, and, when it plans,
+drops the poses within its passed radius of the base, from the first. `navigator.compute_path` plans
+the path such a navigation drives
+and moves nothing, and `navigator.follow_path` drives the base along a path the caller gives, with
+no plan, no retry and no recovery: it stops the base before an obstacle and fails with `blocked`.
+`navigator.spin` turns the base in place, and
 `navigator.drive_on_heading` and `navigator.back_up` drive it straight ahead and back, each sweeping
 the base's padded footprint ahead of the move. Each runs in `odom` and gives its result there, and a
 navigation to a `target` in `map` runs in `map` on the loaded map, planned over the whole map, and
-gives its result in `map`; each keeps the base's footprint clear and no part outside it, and
-replaces the navigator's goal that runs. A `target` in `map` is refused with `not_localized` while
+gives its result in `map`, as does a `navigator.navigate_through_poses` whose poses are in `map`; a
+`navigator.follow_path` of a path in `map` runs and gives its result in `map` on the loaded map; each
+keeps the base's footprint clear and no part outside it, and
+replaces the navigator's goal that runs, while `navigator.compute_path` runs beside it. A `target`
+in `map` is refused with `not_localized` while
 no map is loaded or the base is not localized in it, and a navigation in `map` fails with
 `not_localized` when the base stops being localized or the loaded map changes. A call waits on them
 while the goal reports, at least once a second, and fails after 60 s with no report, the goal
@@ -243,8 +255,8 @@ The server's `instructions` tell a model:
   the frame and the timestamp of every point, pose and velocity, and the kinds of a call whose
   frame the robot cannot place;
 - how a mobile base moves, in which frame each base move places its target or its velocity and
-  gives its result, and that a base runs one move at a time, a navigator goal replacing the
-  navigator's goal that runs;
+  gives its result, and that a base runs one move at a time, a navigator goal that moves the base
+  replacing the navigator's goal that runs, while `navigator.compute_path` runs beside it;
 - how a navigator maps a room, saves and loads the map and localizes the base in it, and the map
   rule: the loaded map, the map frame, when the base is localized, the map names, where the maps are
   saved, the read of the base's odometry source that three of its tools wait for, and the order of a
@@ -253,8 +265,9 @@ The server's `instructions` tell a model:
   `members`;
 - to call `robot.move_to_ready` before any `robot.move_arm`;
 - that no move of the `robot.` tools checks the floor, a table, an object or a held item, and no
-  base move of them an obstacle, and that the moves of the `navigator.` tools drive a base around
-  what the robot's sensors see;
+  base move of them an obstacle, that the navigations of the `navigator.` tools drive a base around
+  what the robot's sensors see and every move of them stops the base before an obstacle ahead, and
+  that `navigator.compute_path` plans a base's path and `navigator.follow_path` drives it;
 - how a call that a robot refuses, or that fails, ends: with `outcome`, `failure_kind` and
   `message`, the kinds of every robot and the kinds of the tools (`unreachable`, `blocked`,
   `not_localized`, `leader_streaming`, `not_found`, `no_match`), how a cancelled move gives its
