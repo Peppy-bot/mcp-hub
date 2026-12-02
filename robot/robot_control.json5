@@ -308,13 +308,13 @@
       contract: {
         name: "lift_state",
         tag: "v1",
-        sha256: "da5c2d6cff78b21bc02b323c2847f9df46a0971d892a5f25507b176b8b5770fc",
+        sha256: "b4ecda1222cd3c4220269f73d79e08a6aa0c1d98492680bdd1d7494358927727",
       },
       topics: [
         {
           member: "lift_states",
           resource: "robot.lift_state",
-          description: "The latest measurement of the robot's lift: joint_position, the position of its joint in meters, which robot.move_lift takes back as a target, and joint_velocity, its velocity in m/s, positive along the joint's axis, both at timestamp, the time of the measurement on the robot's clock, the simulation clock in a simulation, on a robot with limbs also the timestamp of a state of robot.limb_state. The robot publishes no state of the lift while the lift's position sensing is silent, from 0.5 s after its newest measurement, or, on a robot with limbs, while it publishes no limb state, and the resource goes stale 2 s after its last state.",
+          description: "The latest state of the robot's lift: joint_position, the position of its joint in meters, which robot.move_lift takes back as a target, and joint_velocity, its velocity in m/s, positive along the joint's axis, both from the newest kept measurement that counts at or before both timestamp and the robot's clock reading when it publishes, where a measurement counts at its own time, or at its arrival on the robot's clock when that comes first, and the robot keeps a measurement that counts after the newest it keeps, or at the same time with a later time, and passes over any other. timestamp is a time on the robot's clock, the simulation clock in a simulation, on a robot with limbs the timestamp of a state of robot.limb_state. The robot publishes no state of the lift while the lift's position sensing is silent: while no kept measurement counts at or before its clock's reading, as after its clock goes back more than 0.5 s, until a new measurement arrives, or more than 0.5 s after its newest kept measurement counts; or, on a robot with limbs, while it publishes no limb state, and the resource goes stale 2 s after its last state.",
           freshness: { max_age_ms: 2000 },
           update: { max_hz: 5 },
           // A lift state is a time and two numbers, a payload of bounded
