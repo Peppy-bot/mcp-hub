@@ -56,7 +56,7 @@ jobs:
   # release build waits for nothing.
   wait-for-peppy:
     name: Wait for the peppy dev build
-    # The smallest RunsOn runner, 1 vCPU: the job only looks for the build.
+    # The smallest RunsOn runner, ci-small: the job only looks for the build.
     runs-on: runs-on=${{ github.run_id }}/runner=ci-small${{ fromJSON(github.run_attempt) >= 3 && '/spot=false' || '' }}  # custom Peppy AMI
     # The action stops its wait after 20 minutes.
     timeout-minutes: 25
@@ -71,10 +71,11 @@ jobs:
 
   check-index:
     needs: wait-for-peppy
-    # A light RunsOn runner: the check boots a daemon and clones the contract
-    # repositories. A pull request from a fork runs on the same runners, so
-    # what holds fork code is the repository's fork-PR approval gate.
-    runs-on: runs-on=${{ github.run_id }}/runner=ci-4core${{ fromJSON(github.run_attempt) >= 3 && '/spot=false' || '' }}  # custom Peppy AMI
+    # The smallest RunsOn runner, ci-small: the check boots a daemon and
+    # clones the contract repositories, and ends in under a minute. A pull
+    # request from a fork runs on the same runners, so what holds fork code is
+    # the repository's fork-PR approval gate.
+    runs-on: runs-on=${{ github.run_id }}/runner=ci-small${{ fromJSON(github.run_attempt) >= 3 && '/spot=false' || '' }}  # custom Peppy AMI
     # Nothing here legitimately takes minutes; a hung step should fail fast
     # rather than hold a runner for the default six hours.
     timeout-minutes: 15
