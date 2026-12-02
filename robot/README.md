@@ -91,8 +91,9 @@ under `notes`. `robot.move_base` moves it to a `target` pose, which the robot pl
 frame and drives in it as the base moves, each by the frame rule when the robot takes the call.
 `odom` is the robot frame where the base stood when its odometry started, fixed to the floor. Both
 moves report `final_pose`, where the base's odometry placed the robot frame in `odom` when the move
-ended, and how long the call took, and check no obstacle; `robot.move_base` steers by the base's
-odometry. A base runs one move at a time. A move is checked in this order: a value it does not take
+ended, and how long the call took, and check no obstacle, so they suit a caller that watches the
+base; `robot.move_base` steers by the base's odometry. A base runs one move at a time. A move is
+checked in this order: a value it does not take
 is refused with `rejected`, a target or a velocity the robot cannot place with a kind of the frame
 rule, a placed target or velocity off the floor's plane or outside the base's limits with
 `rejected`, a move while the base's motion sensing is silent with `resource_unavailable`, a move
@@ -208,15 +209,16 @@ pairs allowed to touch.
 A robot whose mobile base measures its odometry and carries a 2-D lidar fixed to it can have a
 navigator that maps rooms with that lidar, which answers the `room_map:v1` tools and resource of the
 table; they move nothing. `navigator.start_mapping` `{map_name: "lab"}` starts a map whose map frame
-is `odom` as it stands then, the base drives the room under `robot.move_base` or `robot.drive_base`,
-and `navigator.finish_mapping` saves `lab` on the navigator's machine and keeps it loaded. After the
+is `odom` as it stands then, the base drives the room under `navigator.navigate_to_pose` to targets
+in `odom`, which drives around what the sensors see, and `navigator.finish_mapping` saves `lab` on
+the navigator's machine and keeps it loaded. After the
 navigator restarts, `navigator.load_map` `{map_name: "lab"}` loads it, and
 `navigator.set_initial_pose` `{target: {frame: "map", position: [2.0, 1.0, 0.0], orientation: [0.0,
 0.0, 0.7071, 0.7071]}, search_radius_m: 0.5, search_angle_rad: 0.5}` matches the lidar's next scan
 against the map near that pose and answers with the matched pose in `current_pose`, or fails with
 `no_match`. A client that does not know where the base stands calls
 `navigator.reinitialize_global_localization`, which searches the whole map, and turns the base in
-place with `robot.drive_base` until `navigator.map_pose` reports it `localized`. To map the room
+place with `navigator.spin` until `navigator.map_pose` reports it `localized`. To map the room
 again, `navigator.remove_map` `{map_name: "lab"}` unloads and removes `lab`, and
 `navigator.start_mapping` `{map_name: "lab"}` starts over. `navigator.get_map_state` and
 `navigator.map_pose` report the loaded map, whether mapping or a search runs, where the robot frame
