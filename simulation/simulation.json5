@@ -886,8 +886,9 @@
           tool: "sweep.abort",
           description: "Stop a sweep of a workflow over simulated worlds, sweep its id: the call aborts its simulated run with the workflow director and ends the sweep aborted. After the call, when it completed, the sweep has ended, signs off nothing, keeps in its report the runs that ended, and has released its leases and the setup claim of the simulation. For a sweep that has ended, it completes at once. Refused with rejected for a sweep the simulation does not keep.",
           operation: "long_running",
-          // The director runs the safe state of each running lane of the run
-          // before the run ends.
+          // The director runs the safe state of each running lane of the run,
+          // then that of each role that waits for a later stage, before the
+          // run ends.
           deadline_ms: 120000,
         },
       ],
