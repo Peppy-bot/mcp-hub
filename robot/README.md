@@ -206,17 +206,16 @@ straight lines through poses, as much of them as is valid, and the fraction cove
 or an item the brain found, the objects attached to an arm's grasp link, which move with it, and the
 pairs allowed to touch.
 
-A robot whose mobile base measures its odometry and carries a 2-D lidar fixed to it can have a
-navigator that maps rooms with that lidar, which answers the `room_map:v1` tools and resource of the
-table; they move nothing. `navigator.start_mapping` `{map_name: "lab"}` starts a map whose map frame
-is `odom` as it stands then, the base drives the room under `navigator.navigate_to_pose` to targets
-in `odom`, which drives around what the sensors see, or, on a robot whose navigator maps and does
-not drive, under `robot.move_base` or `robot.drive_base`, which check no obstacle, and
-`navigator.finish_mapping` saves `lab` on
-the navigator's machine and keeps it loaded. After the
+A robot whose mobile base measures its odometry can have a navigator that maps rooms with the
+robot's sensors, which answers the `room_map:v1` tools and resource of the table; they move
+nothing. `navigator.start_mapping` `{map_name: "lab"}` starts a map whose map frame is `odom` as it
+stands then, the base drives the room under `navigator.navigate_to_pose` to targets in `odom`,
+which drives around what the sensors see, or, on a robot whose navigator maps and does not drive,
+under `robot.move_base` or `robot.drive_base`, which check no obstacle, and
+`navigator.finish_mapping` saves `lab` on the navigator's machine and keeps it loaded. After the
 navigator restarts, `navigator.load_map` `{map_name: "lab"}` loads it, and
 `navigator.set_initial_pose` `{target: {frame: "map", position: [2.0, 1.0, 0.0], orientation: [0.0,
-0.0, 0.7071, 0.7071]}, search_radius_m: 0.5, search_angle_rad: 0.5}` matches the lidar's next scan
+0.0, 0.7071, 0.7071]}, search_radius_m: 0.5, search_angle_rad: 0.5}` matches the sensors' next scan
 against the map near that pose and answers with the matched pose in `current_pose`, or fails with
 `no_match`. A client that does not know where the base stands calls
 `navigator.reinitialize_global_localization`, which searches the whole map, and turns the base in
