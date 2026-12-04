@@ -713,7 +713,7 @@
       contract: {
         name: "workspace",
         tag: "v1",
-        sha256: "3062c0b71848d74ef7307a69379cb70e352c8b22fc05ac19f6b38c8f7c38af2e",
+        sha256: "6d9257c510cdc83b0389ae2eefcaca966930d133bd9d204173c0f06721674dc2",
       },
       services: [
         {
@@ -936,7 +936,7 @@
       contract: {
         name: "item_manipulation",
         tag: "v1",
-        sha256: "61d71f86ca1caaf1de4d6bde92c01315761da3ceb5a64a546698538d63c8778c",
+        sha256: "1498a0bf9d8c3f93b48b83d6e1bc235988fd448f15ba2d196d6cc84aea8cbb6f",
       },
       actions: [
         {
