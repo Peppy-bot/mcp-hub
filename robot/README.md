@@ -223,7 +223,9 @@ against the map near that pose and answers with the matched pose in `current_pos
 place, with `navigator.spin` or, on a robot whose navigator maps and does not drive, with
 `robot.drive_base`, until `navigator.map_pose` reports it `localized`. To map the room
 again, `navigator.remove_map` `{map_name: "lab"}` unloads and removes `lab`, and
-`navigator.start_mapping` `{map_name: "lab"}` starts over. `navigator.get_map_state` and
+`navigator.start_mapping` `{map_name: "lab"}` starts over; while `lab` is still being mapped,
+`navigator.remove_map` `{map_name: "lab"}` ends the mapping and discards its map, for example
+after `navigator.finish_mapping` cannot save it. `navigator.get_map_state` and
 `navigator.map_pose` report the loaded map, whether mapping or a search runs, where the robot frame
 stands in `map` and whether the base is localized there.
 

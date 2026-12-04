@@ -915,7 +915,7 @@
       contract: {
         name: "room_map",
         tag: "v1",
-        sha256: "adf56f0f6a7330846618663273f7f127f1dac8b98ae8ddd75207c8c76250e209",
+        sha256: "de8a49689dad4a10673bd12b521ef862bee4e846ce0225bf6d7735aa9c2e59ae",
       },
       topics: [
         {
@@ -955,7 +955,7 @@
         {
           member: "finish_mapping",
           tool: "navigator.finish_mapping",
-          description: "End mapping and save the loaded map under its name. After the call, the saved map stays the loaded map, the navigator's estimate goes on from mapping's, and the base is localized while that estimate's deviations lie within the matching's limits, by the map rule. It answers with map, the saved map, as navigator.get_map_state describes it. Refused with precondition_failed while mapping does not run. Fails with attempt_failed, the message naming the cause, when the map holds no scan or cannot be saved; mapping then goes on. Starts no motion.",
+          description: "End mapping and save the loaded map under its name. After the call, the saved map stays the loaded map, the navigator's estimate goes on from mapping's, and the base is localized while that estimate's deviations lie within the matching's limits, by the map rule. It answers with map, the saved map, as navigator.get_map_state describes it. Refused with precondition_failed while mapping does not run. Fails with attempt_failed, the message naming the cause, when the map holds no scan or cannot be saved; mapping then goes on, and navigator.remove_map of the map ends it and discards the map. Starts no motion.",
           operation: "mutating",
           // As the endpoint's quick calls: the B8 e2e measured 22 ms.
           deadline_ms: 2000,
@@ -970,7 +970,7 @@
         {
           member: "remove_map",
           tool: "navigator.remove_map",
-          description: "Remove the saved map map_name. After the call, navigator.list_maps does not give it and navigator.start_mapping takes its name, to map the room again; when it was the loaded map, no map is loaded, the navigator has no estimate, and a running search has ended. Refused with rejected for a name no saved map has, and with precondition_failed for the loaded map while a navigator.set_initial_pose waits. Starts no motion.",
+          description: "Remove the saved map map_name, or the map being built when map_name names it. After the call, navigator.list_maps does not give it and navigator.start_mapping takes its name, to map the room again; when it was the loaded map, no map is loaded, the navigator has no estimate, and a running search has ended. Removing the map being built also ends mapping and discards that map; a saved map of its name stays. Refused with rejected for a name that neither a saved map nor the map being built has, and with precondition_failed for the loaded map while a navigator.set_initial_pose waits. Starts no motion.",
           operation: "mutating",
           deadline_ms: 2000,
         },
