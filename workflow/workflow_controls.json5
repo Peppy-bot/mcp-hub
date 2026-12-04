@@ -42,7 +42,7 @@
       contract: {
         name: "workflow_director",
         tag: "v1",
-        sha256: "cd21e8475891e7eb3289708db536e8c7c3bfc1c892003c9f5f26c5b97b0ecd68",
+        sha256: "3e0d9debb396aa6788899a8bd021bbe210fbc6b8fbf210434f29c2d051f25593",
       },
       services: [
         {
@@ -90,7 +90,7 @@
         {
           member: "suspend",
           tool: "workflow.suspend",
-          description: "Ask a running workflow run to suspend: run is its id. After the call, the director cancels each running goal of the run and runs the safe state of each running lane, and the progress of the run reports each suspension; workflow.run then fails with run_suspended, and the run waits for workflow.resume or workflow.abort. Refused with rejected for a run the director does not keep, and with precondition_failed for a run that does not run and for a run of a trial, naming the trial.",
+          description: "Ask a running workflow run to suspend: run is its id. After the call, the director cancels each running goal of the run and runs the safe state of each running lane, and the progress of the run reports each suspension; workflow.run then fails with run_suspended, and the run waits for workflow.resume or workflow.abort. A lane suspends at its next wait or call. When each lane of a stage, or each initialization, ends before a wait or a call, the lanes of the next stage run their safe state and suspend at their first wait or call. Refused with rejected for a run the director does not keep, and with precondition_failed for a run that does not run and for a run of a trial, naming the trial.",
           operation: "mutating",
           deadline_ms: 5000,
         },
