@@ -42,7 +42,7 @@
       contract: {
         name: "workflow_director",
         tag: "v1",
-        sha256: "a6122814f4e95adb532c42d5977e8cefcbc57a8eebb0d8aab718b6d85a6daf20",
+        sha256: "0c9a8b23766b06f16705a404d34c9147251af734a98f8a4477834522dd655edd",
       },
       services: [
         {
