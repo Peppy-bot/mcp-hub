@@ -214,6 +214,7 @@ COVERED_SETTERS = {
             "workflow.judge_ending",
             "workflow.run",
             "workflow.resume",
+            "workflow.jump_to_stage",
             "workflow.abort",
             "workflow.trial",
             "workflow.next_run",
