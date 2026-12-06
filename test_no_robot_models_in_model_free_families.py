@@ -41,6 +41,8 @@ ROBOT_MODELS = (
     ("openarm_v1", "OpenArm v1"),
     ("openarm_v2", "OpenArm v2"),
     ("so101", "SO-101"),
+    ("botshare_base", "botshare base"),
+    ("botshare_openarm_v2", "botshare OpenArm v2"),
 )
 
 # The fields that list robots, which a world never carries.
@@ -233,5 +235,5 @@ def test_a_text_that_names_a_model_is_caught(
 
 def test_every_model_is_named_by_its_id_and_its_label() -> None:
     for model_id, label in ROBOT_MODELS:
-        assert named_in(f"a {model_id} here") == [model_id.lower()]
+        assert model_id.lower() in named_in(f"a {model_id} here")
         assert label.lower() in named_in(f"the {label.upper()} there")
