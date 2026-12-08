@@ -913,9 +913,10 @@
           // planner's max_iterations, 1000000 cells, which a search that finds
           // no path reached in 0.72 s on amd64; 400 drawn requests of three
           // poses on a 20 m map planned in 50 ms at most, and Waldo's requests
-          // answered in 1 s over the endpoint. So 15 s runs a request of about
-          // twenty legs that each reach the bound, and a cancel ends a longer
-          // one.
+          // answered in 1 s over the endpoint. The navigator plans one call at a
+          // time, so a call's 15 s hold its wait behind the call that plans and
+          // its own plan: about twenty legs that each reach the bound between
+          // the two. A cancel ends a longer one.
           deadline_ms: 15000,
         },
         {
