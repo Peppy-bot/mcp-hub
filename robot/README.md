@@ -255,7 +255,7 @@ which a navigation in `map` keeps the base out of, and speed zones, which set th
 occupied, with its `extent` and `cell_size_m` in `map`, to place a zone by, and
 `navigator.add_zones` `{map_name: "lab", keepout_zones: [{name: "stairs", polygon: {frame: "map",
 points: [{position: [1.0, 0.0, 0.0]}, {position: [2.0, 0.0, 0.0]}, {position: [2.0, 1.0,
-0.0]}]}}], speed_zones: []}` adds a keepout zone, which a navigation in `map` holds from its next
+0.0]}]}}]}` adds a keepout zone, which a navigation in `map` holds from its next
 plan. A zone of a name the map holds replaces that zone; `navigator.get_zones` lists the zones and
 `navigator.remove_zones` `{map_name: "lab", names: ["stairs"]}` removes them by name, and
 `navigator.clear_zones` `{map_name: "lab"}` removes them all. A navigation
