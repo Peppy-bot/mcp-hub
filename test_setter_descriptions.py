@@ -204,6 +204,8 @@ COVERED_SETTERS = {
             "navigator.load_map",
             "navigator.set_initial_pose",
             "navigator.reinitialize_global_localization",
+            "navigator.add_zones",
+            "navigator.remove_zones",
             "brain.switch_model",
             "brain.forget",
         }
@@ -259,6 +261,7 @@ STAMPED_TOOLS = {
             "navigator.compute_path",
             "navigator.follow_path",
             "navigator.set_initial_pose",
+            "navigator.add_zones",
             "brain.grab_item",
             "brain.place_item",
         }

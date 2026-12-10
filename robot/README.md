@@ -51,6 +51,7 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `navigator.compute_path`    | `base_navigation:v1` `compute_path` | task, 15 s                      |
 | `navigator.follow_path`     | `base_navigation:v1` `follow_path`  | task, 60 s progress window      |
 | `navigator.clear_grid`      | `base_navigation:v1` `clear_grid`   | mutating, 2 s                   |
+| `navigator.get_grid`        | `base_navigation:v1` `get_grid`     | read only, 6 s, the cost grid as a PNG picture, halved above 512 KiB |
 | `navigator.get_map_state`   | `room_map:v1` `get_map_state`       | read only, 2 s                  |
 | `navigator.start_mapping`   | `room_map:v1` `start_mapping`       | mutating, 4 s                   |
 | `navigator.finish_mapping`  | `room_map:v1` `finish_mapping`      | mutating, 2 s                   |
@@ -59,6 +60,10 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `navigator.load_map`        | `room_map:v1` `load_map`            | mutating, 2 s                   |
 | `navigator.set_initial_pose` | `room_map:v1` `set_initial_pose`    | mutating, 7 s                   |
 | `navigator.reinitialize_global_localization` | `room_map:v1` `reinitialize_global_localization` | mutating, 4 s                   |
+| `navigator.get_map`         | `room_map:v1` `get_map`             | read only, 2 s, the map's grid as a PNG picture, halved above 512 KiB |
+| `navigator.add_zones`       | `room_map:v1` `add_zones`           | mutating, 2 s                   |
+| `navigator.get_zones`       | `room_map:v1` `get_zones`           | read only, 2 s                  |
+| `navigator.remove_zones`    | `room_map:v1` `remove_zones`        | mutating, 2 s                   |
 | `robot.describe_sensors`    | `sensor_mounts:v1` `describe_sensors` | read only, 2 s                |
 | `robot.lookup_transform`    | `transform_lookup:v1` `lookup_transform` | read only, 3 s: a wait of at most 1 s, then the read |
 | `robot.describe_workspace`  | `workspace:v1` `describe_workspace` | read only, 15 s                 |
@@ -129,7 +134,10 @@ in `map` is refused with `not_localized` while
 no map is loaded or the base is not localized in it, and a navigation in `map` fails with
 `not_localized` when the base stops being localized or the loaded map changes. A call waits on them
 while the goal reports, at least once a second, and fails after 60 s with no report, the goal
-running on. `navigator.clear_grid` empties the navigator's grid of the floor.
+running on. `navigator.clear_grid` empties the navigator's grid of the floor, and
+`navigator.get_grid` gives the cost grid a navigation plans on, as a picture: in `map` the loaded
+map's grid with the obstacles the sensors see and the loaded map's keepout zones, and in `odom`
+the grid of the floor.
 `robot.move_to_ready`
 and `robot.move_to_home` report `frame`, `timestamp`, `arm_names` and `grasp_points`: the grasp
 point of each arm in the robot frame, at the time the robot measured it when the move ended.
@@ -239,6 +247,20 @@ again, `navigator.remove_map` `{map_name: "lab"}` unloads and removes `lab`, and
 after `navigator.finish_mapping` cannot save it. `navigator.get_map_state` and
 `navigator.map_pose` report the loaded map, whether mapping or a search runs, where the robot frame
 stands in `map` and whether the base is localized there.
+
+Each saved map holds its zones, by the zone rule of the server's `instructions`: keepout zones,
+which a navigation in `map` keeps the base out of, and speed zones, which cap the base's speed.
+`navigator.get_map` `{map_name: "lab"}` gives the map's grid as a picture, white free, black
+occupied, with its `extent` and `cell_size_m` in `map`, to place a zone by, and
+`navigator.add_zones` `{map_name: "lab", keepout_zones: [{name: "stairs", polygon: {frame: "map",
+points: [{position: [1.0, 0.0, 0.0]}, {position: [2.0, 0.0, 0.0]}, {position: [2.0, 1.0,
+0.0]}]}}], speed_zones: []}` adds a keepout zone, which a navigation in `map` holds from its next
+plan. A zone of a name the map holds replaces that zone; `navigator.get_zones` lists the zones and
+`navigator.remove_zones` `{map_name: "lab", names: ["stairs"]}` removes them by name. A navigation
+in `map` does not plan through a keepout zone, unless the base stands in one, where it plans its
+way out; a path along a zone's edge can still bring the footprint over the zone, where the base
+stops and the navigation fails with `blocked` after its recoveries. A speed zone caps the speed of
+the base while the robot frame's origin stands in it.
 
 `robot.recent_calls` is the endpoint's own tool: the last 200 calls of every tool that is not read
 only, tasks included, newest first, with the client that made each, its arguments and how it ended,
