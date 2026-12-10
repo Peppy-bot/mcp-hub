@@ -64,6 +64,7 @@ Every other tool takes `robot`. The robot's identity, guide, moves and state:
 | `navigator.add_zones`       | `room_map:v1` `add_zones`           | mutating, 2 s                   |
 | `navigator.get_zones`       | `room_map:v1` `get_zones`           | read only, 2 s                  |
 | `navigator.remove_zones`    | `room_map:v1` `remove_zones`        | mutating, 2 s                   |
+| `navigator.clear_zones`     | `room_map:v1` `clear_zones`         | mutating, 2 s                   |
 | `robot.describe_sensors`    | `sensor_mounts:v1` `describe_sensors` | read only, 2 s                |
 | `robot.lookup_transform`    | `transform_lookup:v1` `lookup_transform` | read only, 3 s: a wait of at most 1 s, then the read |
 | `robot.describe_workspace`  | `workspace:v1` `describe_workspace` | read only, 15 s                 |
@@ -256,7 +257,8 @@ occupied, with its `extent` and `cell_size_m` in `map`, to place a zone by, and
 points: [{position: [1.0, 0.0, 0.0]}, {position: [2.0, 0.0, 0.0]}, {position: [2.0, 1.0,
 0.0]}]}}], speed_zones: []}` adds a keepout zone, which a navigation in `map` holds from its next
 plan. A zone of a name the map holds replaces that zone; `navigator.get_zones` lists the zones and
-`navigator.remove_zones` `{map_name: "lab", names: ["stairs"]}` removes them by name. A navigation
+`navigator.remove_zones` `{map_name: "lab", names: ["stairs"]}` removes them by name, and
+`navigator.clear_zones` `{map_name: "lab"}` removes them all. A navigation
 in `map` does not plan through a keepout zone, unless the base stands in one, where it plans its
 way out; a path along a zone's edge can still bring the footprint over the zone, where the base
 stops and the navigation fails with `blocked` after its recoveries. A speed zone caps the speed of

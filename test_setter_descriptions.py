@@ -206,6 +206,7 @@ COVERED_SETTERS = {
             "navigator.reinitialize_global_localization",
             "navigator.add_zones",
             "navigator.remove_zones",
+            "navigator.clear_zones",
             "brain.switch_model",
             "brain.forget",
         }
