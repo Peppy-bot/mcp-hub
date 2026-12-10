@@ -116,7 +116,7 @@
       contract: {
         name: "postures",
         tag: "v1",
-        sha256: "e8fdb8d964fa95fcc23d657786574921cecab95dc23e6c460d674ec9f7afdea7",
+        sha256: "16cf786892878e4ac1d106e396bae868a769206d53432549c3a947972864bbce",
       },
       actions: [
         {
@@ -147,7 +147,7 @@
       contract: {
         name: "limb_motion",
         tag: "v1",
-        sha256: "e1b4cc4a24e356455d9b75a921276cea40dc853ef43d965ae2a99f0ef86df956",
+        sha256: "8ef2ec3d31ef2528ee9140db559453560bc198986b71bd596f7f45f83ff1a779",
       },
       actions: [
         {
@@ -200,7 +200,7 @@
       contract: {
         name: "robot_stop",
         tag: "v1",
-        sha256: "d99d5599bdec7a1735ee3fe92927002bf7478187bffd0163a42a93b99af3eca2",
+        sha256: "1a932db724d13c8eb63855969a9f442911d796344428c61d996e2b88a33c67b4",
       },
       services: [
         {
@@ -221,7 +221,7 @@
       contract: {
         name: "base_motion",
         tag: "v1",
-        sha256: "1ad68771e267d3a7f891ea30ffa3f0a2f573c4d91a3c29c8cfc4122a0dcf0899",
+        sha256: "e371cc8d29012a4c374bbeea684643b616ff9f77facc8d1fbf5dbb71d0455ef9",
       },
       actions: [
         {
@@ -853,7 +853,7 @@
       contract: {
         name: "base_navigation",
         tag: "v1",
-        sha256: "0a2711af1a6df2d1dc6f73329bda4103eddf805f949f1a8647d0c9174ddafca4",
+        sha256: "2568a70371e379d039a59728377caf19db04a48b6c161bea5ff85b7691f6f17a",
       },
       actions: [
         {
