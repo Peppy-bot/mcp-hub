@@ -853,7 +853,7 @@
       contract: {
         name: "base_navigation",
         tag: "v1",
-        sha256: "7224155eec905d3093f36ec97f777544fda523318195ed0bd120de9755103112",
+        sha256: "0a2711af1a6df2d1dc6f73329bda4103eddf805f949f1a8647d0c9174ddafca4",
       },
       actions: [
         {
