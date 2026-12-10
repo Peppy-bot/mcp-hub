@@ -250,7 +250,7 @@ after `navigator.finish_mapping` cannot save it. `navigator.get_map_state` and
 stands in `map` and whether the base is localized there.
 
 Each saved map holds its zones, by the zone rule of the server's `instructions`: keepout zones,
-which a navigation in `map` keeps the base out of, and speed zones, which cap the base's speed.
+which a navigation in `map` keeps the base out of, and speed zones, which set the base's speed limit.
 `navigator.get_map` `{map_name: "lab"}` gives the map's grid as a picture, white free, black
 occupied, with its `extent` and `cell_size_m` in `map`, to place a zone by, and
 `navigator.add_zones` `{map_name: "lab", keepout_zones: [{name: "stairs", polygon: {frame: "map",
@@ -261,8 +261,8 @@ plan. A zone of a name the map holds replaces that zone; `navigator.get_zones` l
 `navigator.clear_zones` `{map_name: "lab"}` removes them all. A navigation
 in `map` does not plan through a keepout zone, unless the base stands in one, where it plans its
 way out; a path along a zone's edge can still bring the footprint over the zone, where the base
-stops and the navigation fails with `blocked` after its recoveries. A speed zone caps the speed of
-the base while the robot frame's origin stands in it.
+stops and the navigation fails with `blocked` after its recoveries. A speed zone sets the base's
+speed limit while the robot frame's origin stands in it.
 
 `robot.recent_calls` is the endpoint's own tool: the last 200 calls of every tool that is not read
 only, tasks included, newest first, with the client that made each, its arguments and how it ended,
