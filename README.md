@@ -4,7 +4,7 @@ A repository of Peppy **MCP exposures** (`peppy_schema: "mcp_exposure/v1"`).
 
 An exposure selects members of the contracts in the [contracts hub](https://github.com/Peppy-bot/contracts-hub), or of the interfaces of the peppy daemon, and publishes them to [Model Context Protocol](https://modelcontextprotocol.io) clients: topics as resources, a camera topic also as a picture tool that answers with its latest frame as an image, services as tools, and actions as tools that run their goal as an MCP task for a client that declares the tasks extension and inside the call for any other. Each member gets a stable public name, prose written for a model to read, and operational policies (freshness, update rate, deadlines, result size, confirmation). Anything the document does not name is not reachable through the endpoint.
 
-The document is the whole artifact. A launcher lists exposures under `source: { exposures: ["<name>:<tag>", ...] }`, binds each contract target to a running implementer of its contract through `links`, gives each daemon target its scope through `daemon_scopes` (see [Contract targets and daemon targets](#contract-targets-and-daemon-targets)), and the server built into `peppy` serves them: one process per deployment, each exposure at `http://127.0.0.1:<port>/<name>/<tag>/mcp`. The [launchers hub](https://github.com/Peppy-bot/launchers-hub) deploys `robot_control:v1` in `mcp/fragments/robot_control.json5`, one server for the stack that every robot is listed on with its moves, `framework_controls:v1` in `mcp/fragments/framework_controls.json5`, and `workflow_controls:v1` in `mcp/fragments/workflow_control.json5`. See the [MCP exposure guide](https://docs.peppy.bot/advanced_guides/mcp/) for the document format and the [launch files guide](https://docs.peppy.bot/guides/launch_files/) for the deployment.
+The document is the whole artifact. A launcher lists exposures under `source: { exposures: ["<name>:<tag>", ...] }`, binds each contract target to a running implementer of its contract through `links`, gives each daemon target its scope through `daemon_scopes` (see [Contract targets and daemon targets](#contract-targets-and-daemon-targets)), and the server built into `peppy` serves them: one process per deployment, each exposure at `http://127.0.0.1:<port>/<name>/<tag>/mcp`. The [launchers hub](https://github.com/Peppy-bot/launchers-hub) deploys `robot_control:v1` in `mcp/fragments/robot_control.json5`, one server for the stack that every robot is listed on with its moves, `framework_controls:v1` in `mcp/fragments/framework_controls.json5`, `workflow_controls:v1` in `mcp/fragments/workflow_control.json5`, and `task_controls:v1` in `mcp/fragments/task_control.json5`. See the [MCP exposure guide](https://docs.peppy.bot/advanced_guides/mcp/) for the document format and the [launch files guide](https://docs.peppy.bot/guides/launch_files/) for the deployment.
 
 `peppy` configures this repository by default, so a launcher on any machine can list what it publishes.
 
@@ -18,9 +18,10 @@ recording/    a camera plus an episode recorder whose confirmation-gated recordi
 simulation/   the simulated world's scene, its objects' controls, lighting, daylight and weather, materials, views, clock, the stand of a robot at a work surface and where a robot can work in it, the rate of its robots' sensor streams, and its worlds: the live world as a world document, the check and the apply of one, a workflow run in one, and the judges that check it, as one document; a simulation launch option only
 framework/    the peppy framework's stack of nodes: the robots a client adds to the stack and removes from it, the fleet of the stack and its halt, through two interfaces of the peppy daemon, as one document
 workflow/     the workflows of the stack: the robots a workflow can bind, its check, its runs with their confirmations, suspensions, resumes, jumps to a stage and aborts, and the state and the journal of each run, as one document
+task/         the tasks of the stack given in words: the run of a task on one robot with its progress, the tasks and their state, and the stop of one, as one document
 ```
 
-The exposures of `robot/`, `simulation/`, `framework/` and `workflow/` are four families, grouped by where a
+The exposures of `robot/`, `simulation/`, `framework/`, `workflow/` and `task/` are five families, grouped by where a
 call goes. A simulation stack publishes one endpoint per family, so the user and the model can
 always tell where a call goes:
 
@@ -30,15 +31,17 @@ always tell where a call goes:
 | `simulation/` | [`simulation/simulation.json5`](simulation/simulation.json5) (`simulation:v1`) | the simulated world: the scene and what stands in it, the landmarks and the state of an object, the controls of its objects, its light sources, its materials, a picture of it from any viewpoint and what a region of such a picture shows in it, its clock, the stand of a robot at a work surface and where a robot can work in it, the rate of its robots' sensor streams and the holds that keep a sensor at its own rate, its worlds with their apply, the workflow runs in them and the judges that check them, and the record of the calls that changed it | absent |
 | `framework/` | [`framework/framework_controls.json5`](framework/framework_controls.json5) (`framework_controls:v1`) | the peppy framework: the stack of nodes that runs the robots, the robots a client adds to it and removes from it, the fleet of the stack, the halt of the stack and its clearance, and the record of the calls that changed the stack or its halt | the same functions; the launcher's scope decides what a client may change |
 | `workflow/` | [`workflow/workflow_controls.json5`](workflow/workflow_controls.json5) (`workflow_controls:v1`) | the workflow director: the robots a workflow can bind, the check of a workflow, its runs with their confirmations, suspensions, resumes, jumps to a stage and aborts, the state and the journal of each run, and the record of the calls that changed a run | the same |
+| `task/` | [`task/task_controls.json5`](task/task_controls.json5) (`task_controls:v1`) | the task director: the run of a task given in words on one robot, with its progress, the tasks and their state, the stop of one, and the record of the calls that started or stopped a task | the same |
 
-A document is one catalog, one `instructions` block and one endpoint, so a family is a document. A model reads four preambles: the robots' says it is the robots' own surface and names no other endpoint, the simulated world's says it sets the world up and is never a way to complete a task, the framework's says it controls the stack of nodes, not the world and not the motion of a robot, and that a halt is not a motion, and the workflows' says it runs workflows on the robots, not the world, and moves a robot only through a run. The bare launch of `simulation_mcp`, the simulation launcher of the launchers hub, publishes the four endpoints:
+A document is one catalog, one `instructions` block and one endpoint, so a family is a document. A model reads five preambles: the robots' says it is the robots' own surface and names no other endpoint, the simulated world's says it sets the world up and is never a way to complete a task, the framework's says it controls the stack of nodes, not the world and not the motion of a robot, and that a halt is not a motion, the workflows' says it runs workflows on the robots, not the world, and moves a robot only through a run, and the tasks' says it runs tasks given in words on the robots, not the world, and moves a robot only through a task. The bare launch of `simulation_mcp`, the simulation launcher of the launchers hub, publishes the five endpoints:
 
 - the robots', `http://127.0.0.1:8900/robot_control/v1/mcp`;
 - the simulated world's, `http://127.0.0.1:8902/simulation/v1/mcp`;
 - the framework's, `http://127.0.0.1:8903/framework_controls/v1/mcp`;
-- the workflows', `http://127.0.0.1:8904/workflow_controls/v1/mcp`, beside the workflow director.
+- the workflows', `http://127.0.0.1:8904/workflow_controls/v1/mcp`, beside the workflow director;
+- the tasks', `http://127.0.0.1:8905/task_controls/v1/mcp`, beside the task director.
 
-`--with world_control=none` leaves the simulated world's out. The workflows' endpoint runs beside the workflow director in every launch of `simulation_mcp`, on the one option of its `workflow_control` axis. `physical` deploys the same option, which `--with workflow_control=none` switches off, and `--with workflow_control` turns it on in `so101_simulation`.
+`--with world_control=none` leaves the simulated world's out. The workflows' endpoint runs beside the workflow director in every launch of `simulation_mcp`, on the one option of its `workflow_control` axis. `physical` deploys the same option, which `--with workflow_control=none` switches off, and `--with workflow_control` turns it on in `so101_simulation`. The tasks' endpoint runs beside the task director in every launch of `simulation_mcp`, on the one option of its `task_control` axis.
 
 A client that moves to the physical robots drops its `simulation` entry and keeps its `framework_controls` entry: each launcher of the launchers hub that serves the robots' endpoint deploys the framework's endpoint beside it, so a client can halt every stack. The launcher of the physical robots leaves the `stack` target vacant, so there the endpoint serves the `fleet` tools alone.
 
@@ -66,7 +69,7 @@ The launcher scopes each daemon target. The instance that serves the target give
 
 The members, the public names, the descriptions and every policy field are the same for the two
 kinds of target. A `framework/` document names daemon targets only, and only a `framework/`
-document names a daemon target: a `robot/`, `simulation/`, `workflow/` or `recording/` document names
+document names a daemon target: a `robot/`, `simulation/`, `workflow/`, `task/` or `recording/` document names
 contract targets only. [`test_exposure_families.py`](test_exposure_families.py) fails the pull request that
 breaks this rule, and names each target of the wrong kind.
 
@@ -310,6 +313,24 @@ A run and a trial report progress at each of their events and at least every 5 s
   `This endpoint runs workflows on the robots, not the world, and moves a robot only through a run.`;
 - every `description` contains the word `workflow` or `workflows` (a whole word, any case).
 
+## The tasks
+
+[`task/task_controls.json5`](task/task_controls.json5) (`task_controls:v1`) is the document of the `task/` family. Its target `director` names the contract `task_director:v1`, which the node `task_director` implements:
+
+| Tool | Contract member | Policy |
+| --- | --- | --- |
+| `task.tasks` | `tasks` | read only, 5 s |
+| `task.status` | `status` | read only, 5 s |
+| `task.stop` | `stop` | mutating, 60 s |
+| `task.run` | `run` | task, 20 s progress window |
+
+`task.run` runs one task given in words on one robot, under a closed lease of the robot that the director takes for the task, and reports progress at each of its events and at least every 5 s, so a window of 20 s is four missed reports. A cancel of the call, a lost connection and `task.stop` end the task as cancelled: the robot stops and the director releases its lease. `task.recent_calls` is the endpoint's call record: the calls that started or stopped a task. Every document under `task/` says what it is, and [`test_exposure_families.py`](test_exposure_families.py) enforces the wording:
+
+- the server `title` ends with `(task runs)`;
+- the server `instructions` open with the exact sentence
+  `This endpoint runs tasks given in words on the robots, not the world, and moves a robot only through a task.`;
+- every `description` contains the word `task` or `tasks` (a whole word, any case).
+
 ## The framework's stack
 
 [`framework/framework_controls.json5`](framework/framework_controls.json5) (`framework_controls:v1`) is the document of the `framework/` family. Its target `stack` names the daemon interface `robot_membership:v1`, and its tools add robots to the stack and remove them. Its target `fleet` names the daemon interface `robot_leases:v1`, and its tools report the fleet of the stack, halt the stack and clear the halt:
@@ -377,9 +398,10 @@ robot can work it. So the texts of a `simulation/` document describe worlds with
 robots in general terms, by their stance. The texts of a `framework/` document name no robot model
 either: the launcher's scope names the robots that a stack can add, with a description of each, so
 one document serves every launcher. Nor do the texts of a `workflow/` document: a workflow names
-roles and their contracts, never a robot.
+roles and their contracts, never a robot. Nor do the texts of a `task/` document: a task names its robot
+by the name the stack gives it.
 [`test_no_robot_models_in_model_free_families.py`](test_no_robot_models_in_model_free_families.py)
-fails a `simulation/`, `framework/` or `workflow/` document whose title, instructions or any
+fails a `simulation/`, `framework/`, `workflow/` or `task/` document whose title, instructions or any
 description names a robot model, by its id or its label, whatever the case, or a field that lists robots
 (`workable_by`). mcp-hub does not read the simulation's catalogue, so the test holds the ids and
 the labels of the robot models the hubs simulate (its one `ROBOT_MODELS` list): the change that
@@ -396,7 +418,7 @@ the simulated world's instructions say that a robot's name there is its name on 
 endpoint, how its world frame maps to the robot frame, and that it never completes a task.
 [`test_robot_endpoint_names_no_other_endpoint.py`](test_robot_endpoint_names_no_other_endpoint.py)
 fails a `robot/` document whose title, instructions or any description names a tool of a
-`simulation/`, `framework/` or `workflow/` document of the checkout, or says "endpoint" other than as "this
+`simulation/`, `framework/`, `workflow/` or `task/` document of the checkout, or says "endpoint" other than as "this
 endpoint" or "this one endpoint", whatever the case.
 
 ## Continuous integration

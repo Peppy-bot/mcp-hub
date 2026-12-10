@@ -71,6 +71,7 @@ SIMULATION_DOCUMENT = "simulation/simulation.json5"
 ROBOT_DOCUMENT = "robot/robot_control.json5"
 FRAMEWORK_DOCUMENT = "framework/framework_controls.json5"
 WORKFLOW_DOCUMENT = "workflow/workflow_controls.json5"
+TASK_DOCUMENT = "task/task_controls.json5"
 RECORDING_DOCUMENT = "recording/camera_and_recording.json5"
 
 # The targets whose setters the rule covers, per exposure document.
@@ -94,6 +95,7 @@ COVERED_TARGETS = {
     ),
     FRAMEWORK_DOCUMENT: ("stack", "fleet"),
     WORKFLOW_DOCUMENT: ("director",),
+    TASK_DOCUMENT: ("director",),
 }
 
 # The reason of a target that has no setter.
@@ -223,6 +225,7 @@ COVERED_SETTERS = {
             "workflow.next_run",
         }
     ),
+    TASK_DOCUMENT: frozenset({"task.stop", "task.run"}),
 }
 
 

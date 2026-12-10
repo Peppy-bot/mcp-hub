@@ -1,5 +1,5 @@
-"""The simulated world's endpoint, the framework's endpoint and the workflow
-endpoint name no robot model.
+"""The simulated world's endpoint, the framework's endpoint, the workflow
+endpoint and the task endpoint name no robot model.
 
 A world never names a robot model and never depends on one: a world and its
 work surfaces say nothing of which robots can work there,
@@ -8,8 +8,10 @@ work surfaces say nothing of which robots can work there,
 work it. The framework's endpoint adds the robots that the launcher's scope
 names, with the description the scope gives each, so one document serves
 every launcher. A workflow names roles, never a robot, and the workflow
-endpoint runs a workflow on any robot that implements its contracts. So every
-document under ``simulation/``, ``framework/`` and ``workflow/``
+endpoint runs a workflow on any robot that implements its contracts. A task
+names a robot by its name in the stack, and the task endpoint runs it on any
+robot whose contracts the task director can use. So every document under
+``simulation/``, ``framework/``, ``workflow/`` and ``task/``
 (``MODEL_FREE_FAMILIES``) describes robots in general terms
 ("a standing robot", "a mounted robot", "a robot option"): its server title,
 its instructions and every description of a topic, a service, an action, a
@@ -33,7 +35,7 @@ from pathlib import Path
 
 import pytest
 
-from exposure_families import FRAMEWORK, SIMULATION, WORKFLOW, Family, texts
+from exposure_families import FRAMEWORK, SIMULATION, TASK, WORKFLOW, Family, texts
 from exposure_json5 import REPOSITORY_ROOT, document_name, read_json5
 
 # The robot models the hubs simulate, each by its id and its label.
@@ -47,7 +49,7 @@ ROBOT_MODELS = (
 ROBOT_LISTING_FIELDS = ("workable_by", "workableBy")
 
 # The families whose documents name no robot model.
-MODEL_FREE_FAMILIES = (SIMULATION, FRAMEWORK, WORKFLOW)
+MODEL_FREE_FAMILIES = (SIMULATION, FRAMEWORK, WORKFLOW, TASK)
 
 # Every name the texts may not hold, in lower case.
 _FORBIDDEN = tuple(
@@ -151,8 +153,34 @@ _WORKFLOW_DOCUMENT = """// A workflow exposure that names no robot model.
 }
 """
 
+_TASK_DOCUMENT = """// A task exposure that names no robot model.
+{
+  peppy_schema: "mcp_exposure/v1",
+  manifest: { name: "robot_tasks", tag: "v1" },
+  server: {
+    title: "Robot tasks (task runs)",
+    instructions: "This endpoint runs tasks given in words on the robots, not the world, and moves a robot only through a task. A task names one robot.",
+  },
+  targets: {
+    director: {
+      contract: { name: "task_director", tag: "v1" },
+      actions: [
+        { member: "run", tool: "task.run",
+          description: "Run a task on one robot of the stack.",
+          operation: "long_running", progress_timeout_ms: 20000 },
+      ],
+    },
+  },
+}
+"""
+
 # The document of each model-free family that the tests below edit.
-_DOCUMENTS = {SIMULATION: _SIMULATION_DOCUMENT, FRAMEWORK: _FRAMEWORK_DOCUMENT, WORKFLOW: _WORKFLOW_DOCUMENT}
+_DOCUMENTS = {
+    SIMULATION: _SIMULATION_DOCUMENT,
+    FRAMEWORK: _FRAMEWORK_DOCUMENT,
+    WORKFLOW: _WORKFLOW_DOCUMENT,
+    TASK: _TASK_DOCUMENT,
+}
 
 
 @pytest.mark.parametrize("family", MODEL_FREE_FAMILIES, ids=lambda family: family.directory)
