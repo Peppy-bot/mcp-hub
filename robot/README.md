@@ -105,7 +105,9 @@ base; `robot.move_base` steers by the base's odometry. A base runs one move at a
 checked in this order: a value it does not take
 is refused with `rejected`, a target or a velocity the robot cannot place with a kind of the frame
 rule, a placed target or velocity off the floor's plane or outside the base's limits with
-`rejected`, a move while the base's motion sensing is silent with `resource_unavailable`, a move
+`rejected`, a move while the stack is halted with `halted`, a move while the robot's backbone has
+no fleet listing with `resource_unavailable`, a move while the base's motion sensing is silent with
+`resource_unavailable`, a move
 while the base's mode is neither standing nor moving with `precondition_failed`, a move while a
 leader streams to the base with `leader_streaming`, and a move while another runs with
 `precondition_failed`. A leader that streams during a move does not move the base until the move
@@ -294,9 +296,9 @@ The server's `instructions` tell a model:
   that `navigator.compute_path` plans a base's path and `navigator.follow_path` drives it;
 - how a call that a robot refuses, or that fails, ends: with `outcome`, `failure_kind` and
   `message`, the kinds of every robot and the kinds of the tools (`unreachable`, `blocked`,
-  `not_localized`, `leader_streaming`, `not_found`, `no_match`), how a cancelled move gives its
-  reason and its result, and that a robot stop during a silence of the base's motion sensing ends a
-  navigator goal with `resource_unavailable`;
+  `not_localized`, `halted`, `leader_streaming`, `not_found`, `no_match`), how a cancelled move
+  gives its reason and its result, and that a robot stop during a silence of the base's motion
+  sensing ends a navigator goal with `resource_unavailable`;
 - that an arm move completes only once the measured arm settled within the tolerances the call
   names, and fails with `timeout` otherwise, and that a gripper move never fails on its settle;
 - what the result of `robot.move_to_ready` and `robot.move_to_home` reports.
