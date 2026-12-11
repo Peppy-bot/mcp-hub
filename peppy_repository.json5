@@ -21,11 +21,6 @@
         path: "simulation/simulation.json5"
       }
     },
-    task_controls: {
-      v1: {
-        path: "task/task_controls.json5"
-      }
-    },
     workflow_controls: {
       v1: {
         path: "workflow/workflow_controls.json5"
