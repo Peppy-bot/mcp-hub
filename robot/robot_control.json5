@@ -1262,7 +1262,7 @@
       contract: {
         name: "task_director",
         tag: "v1",
-        sha256: "8415cf4f4a99e4f898bce2959375c25d6cbe1314ff1690daf738bae81c218505",
+        sha256: "6805c963a3d0ff41afecb4bec001a69d6efc561e4faea513c64c80b742d70a92",
       },
       actions: [
         {
@@ -1280,7 +1280,7 @@
         {
           member: "abort",
           tool: "task_director.abort",
-          description: "Stop the task that runs on the robot, whoever started it: the robot stops, and the call of task_director.run that started the task fails with task_stopped. reason, which may be empty, goes to the task's record. Returns once the robot is at rest, with aborted_task, the id of the task stopped, empty when none ran. robot.stop alone does not end a task.",
+          description: "Stop the task that runs on the robot, whoever started it: the robot stops, and the call of task_director.run that started the task fails with task_stopped. reason, which may be empty, goes to the task's record. Returns once the task has ended, with success, message and aborted_task: aborted_task is the id of the task stopped, empty when none ran or when the task ended on its own before the abort reached it; success is false when the abort could not be carried out or the robot was not seen at rest after the stop, and message says why: then call robot.stop before you take the robot to be still. robot.stop alone does not end a task.",
           operation: "long_running",
           // The stop of a task waits for the robot to come to rest and the
           // worker of the task to end.
