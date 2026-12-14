@@ -1195,7 +1195,7 @@
         {
           member: "abort",
           tool: "brain.abort",
-          description: "Stop whatever sequence the robot's brain is running and leave the robot where it stopped, still holding whatever it held. reason is recorded by the robot; empty is accepted. Succeeds even when nothing was running, reporting an empty aborted_action. This is distinct from cancelling the running call or task: any caller may abort, not only the one that started the sequence.",
+          description: "Stop whatever sequence the robot's brain is running and leave the robot where it stopped, still holding whatever it held. reason is recorded by the robot; empty is accepted. Succeeds even when nothing was running, reporting an empty aborted_action. Fails with attempt_failed when the stop could not be carried out, and message says why: then call robot.stop before you take the robot to be still. This is distinct from cancelling the running call or task: any caller may abort, not only the one that started the sequence.",
           operation: "long_running",
           deadline_ms: 5000,
         },
