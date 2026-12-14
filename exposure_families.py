@@ -4,7 +4,6 @@ mcp-hub groups its exposures by where a call goes. The family of a document
 is the first directory of its path in the repository:
 
 - `robot/`: the robot itself, its moves, limbs, cameras and brain;
-- `simulation/`: the simulated world, its scene, objects, light and clock;
 - `framework/`: the peppy framework, the stack of nodes that runs the robots;
 - `workflow/`: the workflows that the director runs on the robots.
 
@@ -13,7 +12,7 @@ contracts hub, which a node implements. `daemon` names an interface that is
 compiled into peppy, which the peppy daemon serves and no node implements. A
 `framework/` document names daemon interfaces only, and only a `framework/`
 document names one. So a call to the framework never reaches the endpoint of
-the robots or of the simulated world, and a call to a node never reaches the
+the robots or of the workflows, and a call to a node never reaches the
 endpoint of the framework. `target_kind_violations` checks this rule.
 
 An exposure selects three members of the daemon interface `robot_leases`: the
@@ -21,15 +20,13 @@ fleet listing, the halt of the stack and its clearance. The other members, the
 contract documents, the leases, the move check and the changes of the fleet,
 are for programs. `robot_leases_member_violations` checks this rule.
 
-The documents of `simulation/`, `framework/` and `workflow/` say what they
-are, so a model can always tell where a call goes. A `Family` holds the
-wording of one of them: the suffix of the server title, the sentence that
-opens the instructions, and the words of which every description holds one.
-`SIMULATION`, `FRAMEWORK` and `WORKFLOW` are the three families.
-`test_no_simulation_ground_truth.py` applies the wording of `SIMULATION`, and
-`test_exposure_families.py` applies the wording of `FRAMEWORK` and
-`WORKFLOW`, the rule of the target kinds and the rule of the members of
-`robot_leases`.
+The documents of `framework/` and `workflow/` say what they are, so a model
+can always tell where a call goes. A `Family` holds the wording of one of
+them: the suffix of the server title, the sentence that opens the
+instructions, and the words of which every description holds one.
+`FRAMEWORK` and `WORKFLOW` are the two families. `test_exposure_families.py`
+applies their wording, the rule of the target kinds and the rule of the
+members of `robot_leases`.
 
 `texts` gives each text of a document that a model reads, and `tool_names`
 the name of each tool of a document, for the rules on what a text names.
@@ -194,18 +191,6 @@ class Family:
                 violations.append(f'description "{description}" must contain {words}')
         return violations
 
-
-# The simulated world: no document of it has a counterpart on the physical
-# robots.
-SIMULATION = Family(
-    directory="simulation",
-    title_suffix="(simulation only)",
-    instructions_opening=(
-        "This endpoint configures a simulated world. "
-        "It has no effect on and no counterpart in the physical robot."
-    ),
-    description_words=("simulation", "simulated"),
-)
 
 # The peppy framework: the stack of nodes that runs the robots, served by the
 # peppy daemon through daemon interfaces.

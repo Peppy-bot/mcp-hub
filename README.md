@@ -15,32 +15,27 @@ Exposures are grouped by what they publish:
 ```text
 robot/        every robot of the stack on one endpoint, each call naming its robot: who it is, its posture, arm and gripper moves as action-backed tools, its mobile base's moves, its limb state and its base's odometry, the health and alerts of its motor-bearing components, its cameras and their depth as resources and tools, where its design lets it work, its motion planner and its navigator, with the navigator's maps of rooms and its base's place in them, its brain and its recorder, with a Python client
 recording/    a camera plus an episode recorder whose confirmation-gated recording needs the tasks extension
-simulation/   the simulated world's scene, its objects' controls, lighting, daylight and weather, materials, views, clock, the stand of a robot at a work surface and where a robot can work in it, the rate of its robots' sensor streams, and its worlds: the live world as a world document, the check and the apply of one, a workflow run in one, and the judges that check it, as one document; a simulation launch option only
 framework/    the peppy framework's stack of nodes: the robots a client adds to the stack and removes from it, the fleet of the stack and its halt, through two interfaces of the peppy daemon, as one document
 workflow/     the workflows of the stack: the robots a workflow can bind, its check, its runs with their confirmations, suspensions, resumes, jumps to a stage and aborts, and the state and the journal of each run, as one document
 ```
 
-The exposures of `robot/`, `simulation/`, `framework/` and `workflow/` are four families, grouped by where a
-call goes. A simulation stack publishes one endpoint per family, so the user and the model can
-always tell where a call goes:
+The exposures of `robot/`, `framework/` and `workflow/` are three families, grouped by where a
+call goes. A stack publishes one endpoint per family, so the user and the model can always tell
+where a call goes:
 
 | Family | Document | A call goes to | On the physical robots |
 | --- | --- | --- | --- |
 | `robot/` | [`robot/robot_control.json5`](robot/robot_control.json5) (`robot_control:v1`) | the robot itself: every robot of the stack by name, who it is, its moves and the stop that ends them, its limb state, its cameras with their controls, where it carries its sensors and where each of its frames stands, where its design lets it work, its motion planner and its navigator, with the navigator's maps of rooms and its base's place in them, its brain and its recorder, and the record of the calls that changed a robot's state | the same |
-| `simulation/` | [`simulation/simulation.json5`](simulation/simulation.json5) (`simulation:v1`) | the simulated world: the scene and what stands in it, the landmarks and the state of an object, the controls of its objects, its light sources, its materials, a picture of it from any viewpoint and what a region of such a picture shows in it, its clock, the stand of a robot at a work surface and where a robot can work in it, the rate of its robots' sensor streams and the holds that keep a sensor at its own rate, its worlds with their apply, the workflow runs in them and the judges that check them, and the record of the calls that changed it | absent |
 | `framework/` | [`framework/framework_controls.json5`](framework/framework_controls.json5) (`framework_controls:v1`) | the peppy framework: the stack of nodes that runs the robots, the robots a client adds to it and removes from it, the fleet of the stack, the halt of the stack and its clearance, and the record of the calls that changed the stack or its halt | the same functions; the launcher's scope decides what a client may change |
 | `workflow/` | [`workflow/workflow_controls.json5`](workflow/workflow_controls.json5) (`workflow_controls:v1`) | the workflow director: the robots a workflow can bind, the check of a workflow, its runs with their confirmations, suspensions, resumes, jumps to a stage and aborts, the state and the journal of each run, and the record of the calls that changed a run | the same |
 
-A document is one catalog, one `instructions` block and one endpoint, so a family is a document. A model reads four preambles: the robots' says it is the robots' own surface and names no other endpoint, the simulated world's says it sets the world up and is never a way to complete a task, the framework's says it controls the stack of nodes, not the world and not the motion of a robot, and that a halt is not a motion, and the workflows' says it runs workflows on the robots, not the world, and moves a robot only through a run. The bare launch of `simulation_mcp`, the simulation launcher of the launchers hub, publishes the four endpoints:
+A document is one catalog, one `instructions` block and one endpoint, so a family is a document. A model reads three preambles: the robots' says it is the robots' own surface and names no other endpoint, the framework's says it controls the stack of nodes, not the world and not the motion of a robot, and that a halt is not a motion, and the workflows' says it runs workflows on the robots, not the world, and moves a robot only through a run. The launchers of the [launchers hub](https://github.com/Peppy-bot/launchers-hub) publish the three endpoints:
 
 - the robots', `http://127.0.0.1:8900/robot_control/v1/mcp`;
-- the simulated world's, `http://127.0.0.1:8902/simulation/v1/mcp`;
 - the framework's, `http://127.0.0.1:8903/framework_controls/v1/mcp`;
 - the workflows', `http://127.0.0.1:8904/workflow_controls/v1/mcp`, beside the workflow director.
 
-`--with world_control=none` leaves the simulated world's out. The workflows' endpoint runs beside the workflow director in every launch of `simulation_mcp`, on the one option of its `workflow_control` axis. `physical` deploys the same option, which `--with workflow_control=none` switches off, and `--with workflow_control` turns it on in `so101_simulation`.
-
-A client that moves to the physical robots drops its `simulation` entry and keeps its `framework_controls` entry: each launcher of the launchers hub that serves the robots' endpoint deploys the framework's endpoint beside it, so a client can halt every stack. The launcher of the physical robots leaves the `stack` target vacant, so there the endpoint serves the `fleet` tools alone.
+`--with robot_control` serves the robots' endpoint in each launcher with robots, and the framework's endpoint beside it, so a client can halt every stack that serves the robots' endpoint. These launchers leave the `stack` target vacant, so there the framework's endpoint serves the `fleet` tools alone. The workflows' endpoint runs beside the workflow director on the `workflow_control` axis: `physical` deploys it, which `--with workflow_control=none` switches off, and `--with workflow_control` turns it on in `so101_simulation`.
 
 The robots' document declares itself a per-robot surface (`robots: { list, describe }`): every
 target is a set the stack's robots fill, the routing argument is `robot`, which every tool but the
@@ -66,13 +61,13 @@ The launcher scopes each daemon target. The instance that serves the target give
 
 The members, the public names, the descriptions and every policy field are the same for the two
 kinds of target. A `framework/` document names daemon targets only, and only a `framework/`
-document names a daemon target: a `robot/`, `simulation/`, `workflow/` or `recording/` document names
+document names a daemon target: a `robot/`, `workflow/` or `recording/` document names
 contract targets only. [`test_exposure_families.py`](test_exposure_families.py) fails the pull request that
 breaks this rule, and names each target of the wrong kind.
 
 ## Adding an exposure
 
-Create a `.json5` file under the directory of its family. A `robot/`, `simulation/` or
+Create a `.json5` file under the directory of its family. A `robot/`, `workflow/` or
 `recording/` document names contract targets:
 
 ```json5
@@ -149,8 +144,8 @@ A model reads what peppy publishes of an exposure:
 The comments of the document, of its contracts and of its daemon interfaces do not reach the model.
 
 Each fact lives in one text. A rule that several tools of one endpoint share lives in the
-endpoint's `instructions`. Examples are the units, the frames and the placement rule of the
-simulated world, and what a feature and a machine are on the framework's endpoint. What one tool
+endpoint's `instructions`. Examples are the units and the frame rule of the robots' endpoint,
+and what a feature and a machine are on the framework's endpoint. What one tool
 does, and what follows its call, lives in that tool's `description`. Another text names the tool
 or the rule, and does not say it again.
 
@@ -164,7 +159,7 @@ The description of a covered setter says four things, in this order:
 
 A text states a physical fact only when a test of the code behind the tool pins it.
 
-[`test_setter_descriptions.py`](test_setter_descriptions.py) fails the pull request in which the description of a covered setter has no sentence that begins with `After the call,`. The capital letter and the comma are part of the rule. The words must begin a sentence: "the effective value after the call" inside a sentence does not count. The covered targets are the ones in its `COVERED_TARGETS`: every target of `simulation/simulation.json5`, the `postures`, `limb_motion`, `robot_stop`, `base_motion`, `planner`, `navigator`, `room_map` and `brain_model` targets of `robot/robot_control.json5`, and the `stack` and `fleet` targets of `framework/framework_controls.json5`. Its `UNCOVERED_TARGETS` names every other target of every exposure document, each with the reason. The test fails for a target that neither list names, and for a setter of a covered target that its `COVERED_SETTERS` does not name. So a target or a setter joins the rule, or stays out of it, only when its author says so. The test checks that the sentence is there, not that it is true.
+[`test_setter_descriptions.py`](test_setter_descriptions.py) fails the pull request in which the description of a covered setter has no sentence that begins with `After the call,`. The capital letter and the comma are part of the rule. The words must begin a sentence: "the effective value after the call" inside a sentence does not count. The covered targets are the ones in its `COVERED_TARGETS`: the `postures`, `limb_motion`, `robot_stop`, `base_motion`, `planner`, `navigator`, `room_map` and `brain_model` targets of `robot/robot_control.json5`, the `stack` and `fleet` targets of `framework/framework_controls.json5`, and the `director` target of `workflow/workflow_controls.json5`. Its `UNCOVERED_TARGETS` names every other target of every exposure document, each with the reason. The test fails for a target that neither list names, and for a setter of a covered target that its `COVERED_SETTERS` does not name. So a target or a setter joins the rule, or stays out of it, only when its author says so. The test checks that the sentence is there, not that it is true.
 
 A tool whose request takes a point, a pose or a velocity takes it as a record that names its `frame`
 and its `timestamp`. The endpoint's `instructions` state what the two mean, and how a call that the
@@ -192,94 +187,38 @@ So a document that it cannot read fails its test.
 ## Simulation contracts
 
 An exposure is the one surface a model drives on the real robot and in simulation alike: the same
-tools and resources, whatever the launcher binds behind its targets. The contracts hub's
-`simulation/` category holds two kinds of contract, and this repository treats them differently.
-
-### Ground truth and the internal camera channel, never published
-
-A contract that reports what only a simulation can know has no real-world implementer, so a
-target on it would exist only in simulation and split the two surfaces. Simulation ground truth
-therefore stays inside the peppy framework, where harness tests, recorders and the evaluation of
-simulated behaviour read it, and never reaches an endpoint. That is `object_state` (the pose and
-velocities of every spawned object, streamed and answered on demand from the same snapshot),
-`contact_state` (every contact the physics resolves, from both sides, with its normal force) and
-`sensor_readout` (the reading of every sensor the simulated model declares). `sim_camera_control`
-is refused the same way: it is the internal channel through which a rendered camera's relay
-forwards the controls it receives to the engine, a relay drives it on a model's behalf, and the
-relay's own `rgb_camera` / `rgbd_camera` surface is what an exposure publishes.
+tools and resources, whatever the launcher binds behind its targets. A contract that only a
+simulation implements has no implementer on a real robot, so a target on it would exist only in
+simulation and split the two surfaces. So no exposure of this repository targets one.
 [`test_no_simulation_ground_truth.py`](test_no_simulation_ground_truth.py) reads every
-`mcp_exposure/v1` document in the checkout and fails the pull request that targets such a
-contract; extend its `GROUND_TRUTH_CONTRACTS` or `INTERNAL_CONTRACTS` when the contracts hub gains
-another.
+`mcp_exposure/v1` document in the checkout and fails the pull request that targets a contract of
+its `FORBIDDEN_CONTRACTS`, wherever its document sits. The list names three kinds of contract of
+the contracts hub:
 
-### What only a simulation gives, published under a wording rule
+- Simulation ground truth, `object_state`: the pose and velocities of every spawned object,
+  streamed and answered on demand from the same snapshot. It stays inside the peppy framework,
+  where harness tests, recorders and the evaluation of simulated behaviour read it.
+- The internal camera channel, `sim_camera_control`, through which a rendered camera's relay
+  forwards the controls it receives to the engine. A relay drives it on a model's behalf, and the
+  relay's own `rgb_camera` / `rgbd_camera` surface is what an exposure publishes.
+- What only a simulation gives: `scene_manipulation`, `scene_lighting`, `scene_daylight` and
+  `scene_materials`, which edit a simulated world, and `sim_sensor_streams`, which sets the rate at
+  which a simulation renders each robot's cameras. None has a physical counterpart.
 
-`scene_manipulation` (assets, the loading of a scene or of a template at a seed, the objects standing in the scene and their poses, the
-landmarks and the state of one object, the robots and their bases), `object_controls` (what an
-object lets a caller set, a desk's height), `scene_lighting` (the lamps and the environment map),
-`scene_daylight` (the date, the hour, the clock rate and the weather that the sun, the moon and the
-sky light it with) and `scene_materials` edit the simulated world, `scene_view` pictures it from any viewpoint, finds in it what a region of such a
-picture shows, and shows the catalogue's preview of an asset and the turntable model of a robot model, `simulation_clock` holds its time (the
-time now, a pause, a step), `scene_workspace` stands a robot at one side of a work surface of an
-object by its stance, measures where a robot can work in it (the surfaces its arms reach and its perception
-camera sees, whether given objects are workable where they stand, and where the items of a task fit
-on one surface) and names the places of the task, `sim_sensor_streams` sets the rate at which it
-renders the cameras of each robot's rig (1 Hz until a client application holds them, their own rate
-while it does), `world_applier` applies its worlds, resets it to the world it started with, expands
-its world patterns, runs workflow runs in them and judges them, and `sweep_runner` runs one
-workflow revision in many worlds of its world patterns. None has a physical counterpart. A model
-legitimately drives the first nine to set the world up and check it, a client application holds the sensors that it shows or records, the
-application that saves and rebuilds worlds calls `world_applier`, and a test engineer who validates a
-workflow calls `sweep_runner`. A robot's own answer to where it can work, from its
-design alone, is the robots' `workspace` target, and a robot's task finds its items through the
-robot's own perception. Exposures on them live under `simulation/`: today one document,
-[`simulation/simulation.json5`](simulation/simulation.json5), holding the eleven contracts as its
-`scene`, `controls`, `lighting`, `daylight`, `materials`, `view`, `clock`, `workspace`,
-`sensor_streams`, `world` and `sweep` targets. Only a simulation launch option serves it: the `world_control`
-axis of the [launchers hub](https://github.com/Peppy-bot/launchers-hub)'s `simulation_mcp` launcher,
-deployed by the file, at `http://127.0.0.1:8902/simulation/v1/mcp`, a process of its own beside the
-robots' endpoint `http://127.0.0.1:8900/robot_control/v1/mcp`. It binds the simulation alone, so it
-needs nothing from a robot copy and outlives it. Waldo is the one simulation implementing the
-controls, lighting, daylight, materials, view, clock, workspace and sensor streams contracts, and
-the simulation world contract that the applier of worlds builds on, so the launcher requires it
-beside that option. No real-robot fragment lists the document.
+Extend `GROUND_TRUTH_CONTRACTS`, `INTERNAL_CONTRACTS` or `SIMULATION_ONLY_CONTRACTS` when the
+contracts hub gains another. The same test holds `EXPOSED_CONTRACTS`, the contracts the exposures
+of this repository target, and fails the pull request whose exposures target any other contract,
+whichever repository publishes it. So a contract reaches an endpoint of this repository only when
+its author lists it there.
 
-`scene.get_object`, the `get_object` service of `scene_manipulation`, gives one object at one
-instant: its landmarks in the world frame and its state, such as whether it broke, where its
-contents went, how far they cooked, whether it is crushed and how hot it and its heaters are. The
-state is a fact of the simulation, as a position is. So it reaches an endpoint through
-`scene_manipulation`, a contract that only a simulation gives, and never through `object_state`,
-which is ground truth. It has two uses. In phase 1 of the studio chat, the world setup, it lets
-the agent check an event that the user asks for in the world, such as a drop or a heating. It lets
-the eval judge of the studio chat, an MCP client as the agent is, read the result of a scenario. A
-robot task never reads it: phase 2 of the studio chat, the robot actions, offers no tool that
-gives it, and the view of phase 2 holds no answer that gave it.
-
-The cameras are not simulation-only. The rig the simulation renders publishes
-`rgb_camera:v1` and `rgbd_camera:v1`, the contracts the physical `uvc_camera_linux` and `zed_camera`
-nodes implement, at the viewpoints of the physical rig, and reading a wrist frame is what a model
-does on hardware. They are targets of the robots' document, so a model never depends on the
-simulated world's endpoint to see. `camera_profile:v1` and `camera_geometry:v1`, which the
-rendered relays implement and the physical camera nodes do not yet, are targets of that document
-too: a robot fills them where its cameras implement them, the listing names their tools in that
-robot's `tools` and the cameras that fill them under `members`, and a call for a camera that does
-not is refused.
-
-A model reading one of these endpoints must never mistake it for a real-robot surface, so every
-document under `simulation/` says what it is, and the same test enforces the wording:
-
-- the server `title` ends with `(simulation only)`;
-- the server `instructions` open with the exact sentence
-  `This endpoint configures a simulated world. It has no effect on and no counterpart in the physical robot.`;
-- every `description` of every topic, service and action contains the word `simulation` or
-  `simulated` (a whole word, any case).
-
-The test also fails an exposure that targets `scene_manipulation`, `object_controls`,
-`scene_lighting`, `scene_daylight`, `scene_materials`, `scene_view`, `simulation_clock`,
-`scene_workspace`, `sim_sensor_streams`, `world_applier` or `sweep_runner` from any other directory
-(its `SIMULATION_ONLY_CONTRACTS`). A pull
-request that adds a `simulation/` document without the suffix, the opening sentence, or the word
-in one of its descriptions fails, naming the part that is missing.
+The cameras are not simulation-only. The rig a simulation renders publishes `rgb_camera:v1` and
+`rgbd_camera:v1`, the contracts the physical `uvc_camera_linux` and `zed_camera` nodes implement,
+at the viewpoints of the physical rig, and reading a wrist frame is what a model does on hardware.
+They are targets of the robots' document, so a model sees through the same tools on hardware and
+in simulation. `camera_profile:v1` and `camera_geometry:v1`, which the rendered relays implement
+and the physical camera nodes do not, are targets of that document too: a robot fills them where
+its cameras implement them, the listing names their tools in that robot's `tools` and the cameras
+that fill them under `members`, and a call for a camera that does not is refused.
 
 ## The workflows
 
@@ -327,7 +266,7 @@ The server serves the `fleet` tools of the members that the scope of the `fleet`
 
 `stack.list` reports the robot options that a client can add, with the model, the description, the features and the kind (`simulated` or `physical`) of each, the machines of the stack, the robots of these options on the stack, whether the software of each runs, the launcher of the stack, `max_copies`, the most robots of these options that the stack holds, and `change`, the addition or removal of one of these robots that runs now, from any client. A robot that is being added is in the robots of the stack only once its addition has succeeded. `stack.join` adds a robot of an option under a name, and `stack.remove` removes one, as `peppy stack remove NAME` does. A cancel of a call stops the change of the stack at the step it reached, and the stack ends the change as a failure at that step ends it. A call that closes, by a lost connection too, is cancelled, and a task outlives its connection. The endpoint cancels a change that sends no progress for one progress window, 660 s, and the call or the task fails. `stack.list` reports the change under `change` until it ends. A lease of another client refuses `stack.join` under the name of the robot that it leases, and `stack.remove` of that robot, with the failure kind `leased`. `stack.recent_calls` is the endpoint's call record: the calls that change the stack or its halt, `fleet.halt` and `fleet.clear_halt` included.
 
-`fleet.list` reports the fleet listing: the launcher of the stack, whether the stack is halted, each robot with its kind, its clock, whether its software runs, its robot commander, its instances and their contracts, and each lease. `fleet.halt` halts the stack, with no wait for the clients: the daemon ends every lease, the transferred ones too, with no give-back, and writes the halt to disk. Until the halt is cleared, with `fleet.clear_halt` or `peppy stack clear-halt`, the daemon refuses every lease and every move check of a call of a member that moves a robot. Each lease holder, the hand teleoperation among them, each MCP server and `peppy node call` cancel each goal that they sent on such a member, and send no new command. A member that only stops a motion always goes through. Each backbone of a robot holds the robot while the stack is halted: it ends each planned move, holds each arm where it stands and each gripper where it is commanded, brings a base to rest, drops each setpoint that a leader streams, and refuses each goal on a member that moves the robot with `halted`. So the halt also stops the robot of a robot commander, which drives its robot outside the leases. The setup calls of the simulation, `scene.move_robot` and `workspace.stand_at`, place a robot in the simulated world and do not ask the daemon: the halt does not stop them. `fleet.clear_halt` starts nothing again, and each backbone follows its leaders and takes goals again at once: a leader that streams, such as a robot commander, moves its robot from its next setpoint. A second halt, and a clear without a halt, succeed and change nothing. The halt stays after a restart of the daemon. A halt is not a motion, so the framework family rule holds: the endpoint controls the stack of nodes, not the world and not the motion of a robot. The leases and the halt are not a safety function: the emergency stop of the robots stays in their certified layers. The document selects `list`, `halt` and `clear_halt` of `robot_leases:v1` alone: the other members, the contract documents, the leases, the move check and the changes of the fleet, are for programs. [`test_exposure_families.py`](test_exposure_families.py) fails a document that selects another member of `robot_leases:v1`.
+`fleet.list` reports the fleet listing: the launcher of the stack, whether the stack is halted, each robot with its kind, its clock, whether its software runs, its robot commander, its instances and their contracts, and each lease. `fleet.halt` halts the stack, with no wait for the clients: the daemon ends every lease, the transferred ones too, with no give-back, and writes the halt to disk. Until the halt is cleared, with `fleet.clear_halt` or `peppy stack clear-halt`, the daemon refuses every lease and every move check of a call of a member that moves a robot. Each lease holder, the hand teleoperation among them, each MCP server and `peppy node call` cancel each goal that they sent on such a member, and send no new command. A member that only stops a motion always goes through. Each backbone of a robot holds the robot while the stack is halted: it ends each planned move, holds each arm where it stands and each gripper where it is commanded, brings a base to rest, drops each setpoint that a leader streams, and refuses each goal on a member that moves the robot with `halted`. So the halt also stops the robot of a robot commander, which drives its robot outside the leases. The setup calls of a simulation, which place a robot in its world, do not ask the daemon: the halt does not stop them. `fleet.clear_halt` starts nothing again, and each backbone follows its leaders and takes goals again at once: a leader that streams, such as a robot commander, moves its robot from its next setpoint. A second halt, and a clear without a halt, succeed and change nothing. The halt stays after a restart of the daemon. A halt is not a motion, so the framework family rule holds: the endpoint controls the stack of nodes, not the world and not the motion of a robot. The leases and the halt are not a safety function: the emergency stop of the robots stays in their certified layers. The document selects `list`, `halt` and `clear_halt` of `robot_leases:v1` alone: the other members, the contract documents, the leases, the move check and the changes of the fleet, are for programs. [`test_exposure_families.py`](test_exposure_families.py) fails a document that selects another member of `robot_leases:v1`.
 
 A feature is a choice that the launcher's scope offers on a robot option: it selects one option of
 one own axis of the robot option, that option brings at least one node, and the scope gives the
@@ -347,11 +286,11 @@ for each feature, the axis and the option that the scope gives the feature. So a
 listing of a robot that the command line added shows its features only, not the other words of its
 join.
 
-The launcher's scope of the `stack` target gives the options, their descriptions, their features and `max_copies`, so the document names no robot model, no option and no feature. The scope of the `fleet` target names the members that its client may call. The robots' endpoint drives a robot that `stack.join` adds, under its name. A simulated robot stands in the simulated world when `stack.join` completes, and `workspace.stand_at` on the simulated world's endpoint then stands it at a work surface.
+The launcher's scope of the `stack` target gives the options, their descriptions, their features and `max_copies`, so the document names no robot model, no option and no feature. The scope of the `fleet` target names the members that its client may call. The robots' endpoint drives a robot that `stack.join` adds, under its name. A simulated robot stands in its simulation when `stack.join` completes.
 
-The launchers hub serves the document through the `robot_control` option of each launcher with robots, at `http://127.0.0.1:8903/framework_controls/v1/mcp`, beside the robots' endpoint, so a client can halt every stack that serves the robots' endpoint. Its `simulation_mcp` launcher scopes the `stack` target with its robot options, under every simulation engine, and `--with robot_control=none` switches off both endpoints there. Its other launchers give the `stack` target the vacant scope: their robots join from the command line, so their endpoint serves the `fleet` tools alone.
+The launchers hub serves the document through the `robot_control` option of each launcher with robots, at `http://127.0.0.1:8903/framework_controls/v1/mcp`, beside the robots' endpoint, so a client can halt every stack that serves the robots' endpoint. Its launchers give the `stack` target the vacant scope: their robots join from the command line, so their endpoint serves the `fleet` tools alone.
 
-A model reading this endpoint must never mistake it for the robots' or the simulated world's, so
+A model reading this endpoint must never mistake it for the robots', so
 every document under `framework/` says what it is, and
 [`test_exposure_families.py`](test_exposure_families.py) enforces the wording:
 
@@ -362,42 +301,43 @@ every document under `framework/` says what it is, and
   any case).
 
 A pull request that adds a `framework/` document without the suffix, the opening sentence, or the
-word in one of its descriptions fails, naming the part that is missing. The wording of the two
-families is defined once, as `SIMULATION` and `FRAMEWORK` in
+word in one of its descriptions fails, naming the part that is missing. The wording of the
+framework's and the workflows' families is defined once, as `FRAMEWORK` and `WORKFLOW` in
 [`exposure_families.py`](exposure_families.py).
 
-## No robot model in a world or in the framework
+## No robot model in the framework or in a workflow
 
-A simulated world never names a robot model and never depends on one: a scene, its objects and
-their work surfaces say nothing of which robots can work there. `workspace.stand_at` stands any
-robot at one side of a work surface by its stance (a standing robot on the line out of the centre
-of the side's edge, facing it, a mounted robot clamped on the edge of the top at the centre of the
-side), and `workspace.describe` and `workspace.check` measure whether that
-robot can work it. So the texts of a `simulation/` document describe worlds without models and
-robots in general terms, by their stance. The texts of a `framework/` document name no robot model
-either: the launcher's scope names the robots that a stack can add, with a description of each, so
-one document serves every launcher. Nor do the texts of a `workflow/` document: a workflow names
-roles and their contracts, never a robot.
+The texts of a `framework/` document name no robot model: the launcher's scope names the robots
+that a stack can add, with a description of each, so one document serves every launcher. Nor do
+the texts of a `workflow/` document: a workflow names roles and their contracts, never a robot.
 [`test_no_robot_models_in_model_free_families.py`](test_no_robot_models_in_model_free_families.py)
-fails a `simulation/`, `framework/` or `workflow/` document whose title, instructions or any
-description names a robot model, by its id or its label, whatever the case, or a field that lists robots
-(`workable_by`). mcp-hub does not read the simulation's catalogue, so the test holds the ids and
-the labels of the robot models the hubs simulate (its one `ROBOT_MODELS` list): the change that
-brings a new model into the simulation's catalogue adds it there.
+fails a `framework/` or `workflow/` document whose title, instructions or any description names a
+robot model, by its id or its label, whatever the case. This repository reads no catalogue of
+robot models, so the test holds the ids and the labels of the robot models of the hubs (its one
+`ROBOT_MODELS` list): the change that brings a new model into the hubs adds it there.
 
 ## The robots' endpoint names no other endpoint
 
-A client can read the robots' endpoint alone: a client of the physical robots, where no simulated
-world's endpoint runs, or a client that drives the robots for one task and is given no other
-endpoint. Such a client cannot call a tool of another endpoint, and a text that names one tells it
-of a world it does not have. So the texts of a `robot/` document name no other endpoint and no tool
-of one. A fact that joins the robots' endpoint to another lives in the texts of the other endpoint:
-the simulated world's instructions say that a robot's name there is its name on the robots'
-endpoint, how its world frame maps to the robot frame, and that it never completes a task.
+A client can read the robots' endpoint alone: a client that drives the robots for one task and is
+given no other endpoint. Such a client cannot call a tool of another endpoint, and a text that
+names one tells it of a surface it does not have. So the texts of a `robot/` document name no
+other endpoint and no tool of one. A fact that joins the robots' endpoint to another lives in the
+texts of the other endpoint: the framework's instructions say that the robots' endpoint drives a
+robot added there under its name.
 [`test_robot_endpoint_names_no_other_endpoint.py`](test_robot_endpoint_names_no_other_endpoint.py)
-fails a `robot/` document whose title, instructions or any description names a tool of a
-`simulation/`, `framework/` or `workflow/` document of the checkout, or says "endpoint" other than as "this
-endpoint" or "this one endpoint", whatever the case.
+reads the title, the instructions and every description of a `robot/` document, and holds two rules.
+
+Every dotted name of a text is the document's own. A dotted name is two or more identifiers joined
+by full stops, such as `robot.list`, the form of the name of a tool. Each one is a tool or a
+resource of the document, or a field path of an answer that the test's `FIELD_PATHS` list holds,
+such as `header.frame`. The rule reads no other document, so it fails on the name of a tool that
+the robots' endpoint does not serve, whichever endpoint serves it. The list is pinned both ways: a
+dotted name that is neither the document's own nor listed fails, and so does a listed field path
+that no text names. A word that ends a sentence, a number such as `0.5` and a version such as
+`v1.2` are no dotted names. A file name such as `robot_control.json5` is one, so a text names no
+file.
+
+The texts say "endpoint" only as "this endpoint" or "this one endpoint", whatever the case.
 
 ## Continuous integration
 
