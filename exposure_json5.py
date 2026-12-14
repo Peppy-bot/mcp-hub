@@ -89,7 +89,7 @@ def exposure_documents(root: Path) -> list[Path]:
 
 def document_name(path: Path) -> str:
     """The name a test gives the document at `path`: its path relative to
-    the repository root, such as `simulation/simulation.json5`."""
+    the repository root, such as `robot/robot_control.json5`."""
     return str(path.relative_to(REPOSITORY_ROOT))
 
 

@@ -1,7 +1,7 @@
 """The description of every covered setter says what holds after the call.
 
 A model learns from a tool's description what a call changes and what
-follows from it. For example: where an object comes to rest, what a robot
+follows from it. For example: where an arm comes to rest, what a robot
 does next, and what nothing checks. So the description of every covered setter has a
 sentence that begins with "After the call,". That sentence is the second of
 the four parts that the README's "Writing tool texts" names. This test checks
@@ -21,11 +21,11 @@ effective value after the call" inside a sentence, and that form does not
 count.
 
 Each target of each exposure document is in one of two explicit lists, so
-its author decides whether the rule covers it. COVERED_TARGETS holds every
-target of the simulated world's document, the posture, limb and base moves,
-the stop, the motion planner, the navigator, the navigator's maps and the
-brain's model of the robots' document, and the stack and the fleet of the
-framework's document. A target that names a daemon interface is read as a
+its author decides whether the rule covers it. COVERED_TARGETS holds the
+posture, limb and base moves, the stop, the motion planner, the navigator,
+the navigator's maps and the brain's model of the robots' document, the
+stack and the fleet of the framework's document, and the director of the
+workflows' document. A target that names a daemon interface is read as a
 target that names a contract: its setters are the entries of its services
 and actions too.
 UNCOVERED_TARGETS
@@ -67,7 +67,6 @@ AFTER_THE_CALL = "After the call,"
 # The sentence opens the description, or follows the end of another sentence.
 _AFTER_THE_CALL_SENTENCE = re.compile(r"(?:^|[.!?]\s+)" + re.escape(AFTER_THE_CALL))
 
-SIMULATION_DOCUMENT = "simulation/simulation.json5"
 ROBOT_DOCUMENT = "robot/robot_control.json5"
 FRAMEWORK_DOCUMENT = "framework/framework_controls.json5"
 WORKFLOW_DOCUMENT = "workflow/workflow_controls.json5"
@@ -75,19 +74,6 @@ RECORDING_DOCUMENT = "recording/camera_and_recording.json5"
 
 # The targets whose setters the rule covers, per exposure document.
 COVERED_TARGETS = {
-    SIMULATION_DOCUMENT: (
-        "scene",
-        "controls",
-        "lighting",
-        "daylight",
-        "materials",
-        "view",
-        "clock",
-        "workspace",
-        "sensor_streams",
-        "world",
-        "sweep",
-    ),
     ROBOT_DOCUMENT: (
         "postures", "limb_motion", "robot_stop", "base_motion", "planner", "navigator", "room_map",
         "brain_model",
@@ -129,51 +115,6 @@ UNCOVERED_TARGETS = {
 
 # The setters the covered targets give, per exposure document.
 COVERED_SETTERS = {
-    SIMULATION_DOCUMENT: frozenset(
-        {
-            "scene.load_scene",
-            "scene.load_template",
-            "scene.clear_scene",
-            "scene.spawn_object",
-            "scene.move_object",
-            "scene.resize_object",
-            "scene.remove_object",
-            "scene.apply_force",
-            "scene.move_robot",
-            "controls.set_object_control",
-            "lighting.set_light_intensity",
-            "lighting.set_light_color",
-            "lighting.set_light_position",
-            "lighting.set_light_direction",
-            "lighting.set_light_cone",
-            "lighting.set_light_orientation",
-            "lighting.reset_lighting",
-            "daylight.set_daylight_time",
-            "daylight.set_daylight_rate",
-            "daylight.set_weather",
-            "daylight.reset_daylight",
-            "materials.set_material_color",
-            "materials.set_material_finish",
-            "materials.reset_materials",
-            "clock.set_paused",
-            "clock.step",
-            "workspace.furnish",
-            "workspace.stand_at",
-            "workspace.raise_object",
-            "workspace.name_location",
-            "sensors.hold",
-            "sensors.release",
-            "world.get",
-            "world.check",
-            "world.expand",
-            "world.apply",
-            "world.reset",
-            "world.run",
-            "world.judge",
-            "sweep.start",
-            "sweep.abort",
-        }
-    ),
     ROBOT_DOCUMENT: frozenset(
         {
             "robot.move_to_ready",
@@ -266,23 +207,6 @@ STAMPED_TOOLS = {
             "navigator.add_zones",
             "brain.grab_item",
             "brain.place_item",
-        }
-    ),
-    SIMULATION_DOCUMENT: frozenset(
-        {
-            "scene.spawn_object",
-            "scene.move_object",
-            "scene.apply_force",
-            "scene.move_robot",
-            "lighting.set_light_position",
-            "lighting.set_light_direction",
-            "lighting.set_light_orientation",
-            "scene.look",
-            "scene.locate_in_view",
-            "scene.locate_points",
-            "workspace.describe",
-            "workspace.find_places",
-            "workspace.furnish",
         }
     ),
 }
@@ -557,29 +481,29 @@ _FIXTURE = """// Two covered targets, the tools that are not setters, and a targ
 // the rule does not cover.
 {
   peppy_schema: "mcp_exposure/v1",
-  manifest: { name: "sim_lights", tag: "v1" },
-  server: { title: "Lights (simulation only)", instructions: "Read, then set." },
-  call_record: { tool: "lights.recent_calls", description: "The last calls.", keep: 200 },
+  manifest: { name: "base", tag: "v1" },
+  server: { title: "Base", instructions: "Read, then move." },
+  call_record: { tool: "base.recent_calls", description: "The last calls.", keep: 200 },
   targets: {
-    lighting: {
-      contract: { name: "scene_lighting", tag: "v1" },
+    base_motion: {
+      contract: { name: "base_motion", tag: "v1" },
       services: [
-        { member: "get_lighting", tool: "lighting.get_lighting", description: "Every light.",
+        { member: "get_speed_limit", tool: "base.get_speed_limit", description: "The speed limit.",
           operation: "read_only", deadline_ms: 5000 },
-        { member: "set_light_intensity", tool: "lighting.set_light_intensity",
-          description: "Set a light's strength. After the call, the light's strength is current_value.",
+        { member: "set_speed_limit", tool: "base.set_speed_limit",
+          description: "Set the base's speed limit. After the call, the base's speed limit is current_value.",
           operation: "mutating", deadline_ms: 5000, restrict: { value: { min: 0, max: 10 } } },
       ],
       topics: [
-        { member: "frames", resource: "lighting.frame", description: "The latest frame.",
-          picture: { tool: "lighting.look", description: "Look at the lights." } },
+        { member: "frames", resource: "base.frame", description: "The latest frame.",
+          picture: { tool: "base.look", description: "Look ahead of the base." } },
       ],
     },
-    clock: {
-      contract: { name: "simulation_clock", tag: "v1" },
+    postures: {
+      contract: { name: "postures", tag: "v1" },
       actions: [
-        { member: "step", tool: "clock.step",
-          description: "Advance the clock. After the call, the clock stands still again.",
+        { member: "move_to_ready", tool: "robot.move_to_ready",
+          description: "Move the arms to ready. After the call, the arms stand still again.",
           operation: "long_running", deadline_ms: 60000 },
       ],
     },
@@ -593,8 +517,8 @@ _FIXTURE = """// Two covered targets, the tools that are not setters, and a targ
   },
 }
 """
-_FIXTURE_TARGETS = ("lighting", "clock")
-_INTENSITY_SENTENCE = "After the call, the light's strength is current_value."
+_FIXTURE_TARGETS = ("base_motion", "postures")
+_SPEED_LIMIT_SENTENCE = "After the call, the base's speed limit is current_value."
 
 
 def test_a_document_whose_setters_have_the_sentence_passes() -> None:
@@ -605,7 +529,7 @@ def test_only_the_services_and_actions_of_covered_targets_are_setters() -> None:
     # Not the read_only service, the call-record tool, the picture tool, or
     # the setter of the target the rule does not cover.
     tools = [entry["tool"] for entry in setters(parse_json5(_FIXTURE), _FIXTURE_TARGETS)]
-    assert tools == ["lighting.set_light_intensity", "clock.step"]
+    assert tools == ["base.set_speed_limit", "robot.move_to_ready"]
 
 
 @pytest.mark.parametrize(
@@ -613,27 +537,27 @@ def test_only_the_services_and_actions_of_covered_targets_are_setters() -> None:
     [
         "Answers with current_value.",
         "Answers with current_value, the effective value after the call.",
-        "after the call, the light's strength is current_value.",
-        "The light's strength After the call, is current_value.",
-        "After the call the light's strength is current_value.",
+        "after the call, the base's speed limit is current_value.",
+        "The base's speed limit After the call, is current_value.",
+        "After the call the base's speed limit is current_value.",
     ],
     ids=["no sentence", "inside a sentence", "lower case", "not at a sentence start", "no comma"],
 )
 def test_a_setter_without_the_sentence_is_named(replacement: str) -> None:
-    assert _INTENSITY_SENTENCE in _FIXTURE
-    document = parse_json5(_FIXTURE.replace(_INTENSITY_SENTENCE, replacement))
+    assert _SPEED_LIMIT_SENTENCE in _FIXTURE
+    document = parse_json5(_FIXTURE.replace(_SPEED_LIMIT_SENTENCE, replacement))
     assert setter_violations(document, _FIXTURE_TARGETS) == [
-        'lighting.set_light_intensity: no sentence of its description begins with "After the call,"'
+        'base.set_speed_limit: no sentence of its description begins with "After the call,"'
     ]
 
 
 def test_a_read_only_tool_is_not_checked() -> None:
     # The read_only service has no such sentence; as a mutating one it fails.
-    flipped = _FIXTURE.replace('description: "Every light.",\n          operation: "read_only"',
-                               'description: "Every light.",\n          operation: "mutating"')
+    flipped = _FIXTURE.replace('description: "The speed limit.",\n          operation: "read_only"',
+                               'description: "The speed limit.",\n          operation: "mutating"')
     assert flipped != _FIXTURE
     violations = setter_violations(parse_json5(flipped), _FIXTURE_TARGETS)
-    assert [violation.split(":", 1)[0] for violation in violations] == ["lighting.get_lighting"]
+    assert [violation.split(":", 1)[0] for violation in violations] == ["base.get_speed_limit"]
 
 
 @pytest.mark.parametrize(

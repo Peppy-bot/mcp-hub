@@ -60,7 +60,7 @@ def test_an_object_keeps_the_order_of_its_keys() -> None:
 
 
 def test_a_document_is_named_by_its_path_in_the_repository() -> None:
-    assert document_name(REPOSITORY_ROOT / "simulation" / "simulation.json5") == "simulation/simulation.json5"
+    assert document_name(REPOSITORY_ROOT / "robot" / "robot_control.json5") == "robot/robot_control.json5"
     assert (REPOSITORY_ROOT / "exposure_json5.py").is_file()
 
 

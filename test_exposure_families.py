@@ -1,9 +1,14 @@
-"""The framework and workflow families, and the kind of target that each
-family holds.
+"""The exposures of this repository, the framework and workflow families, and
+the kind of target that each family holds.
 
-A call to the framework, to the simulated world and to the robot each goes
-to its own endpoint, so the user and the model can always tell where a call
-goes. Two rules of `exposure_families` hold this, read from every
+The checkout holds the exposures of ``EXPOSURES``, each at its path with the
+name and the tag of its manifest, and no other document. So a walk that finds
+no document fails here, and so does a document that joins or leaves the
+repository without its author saying so.
+
+A call to the framework, to the workflows and to the robot each goes to its
+own endpoint, so the user and the model can always tell where a call goes.
+The rules of `exposure_families` hold this, read from every
 ``mcp_exposure/v1`` document in the checkout:
 
 - every document under ``framework/`` says what it is, by the wording of
@@ -16,12 +21,10 @@ goes. Two rules of `exposure_families` hold this, read from every
   instructions open with its sentence, and every description contains the
   word "workflow" or "workflows";
 - a ``framework/`` document names daemon interfaces only, and only a
-  ``framework/`` document names one: a ``robot/``, ``simulation/`` or
+  ``framework/`` document names one: a ``robot/``, ``workflow/`` or
   ``recording/`` document names contracts only;
 - an exposure selects ``list``, ``halt`` and ``clear_halt`` of the daemon
   interface ``robot_leases`` alone: its other members are for programs.
-
-`test_no_simulation_ground_truth.py` applies the wording of ``SIMULATION``.
 
 pytest collects it from the repository root without the workflow naming it.
 """
@@ -44,6 +47,34 @@ from exposure_families import (
     target_sources,
 )
 from exposure_json5 import REPOSITORY_ROOT, document_name, exposure_documents, parse_json5, read_json5
+
+# The exposures of this repository: the path of each document, with the name
+# and the tag of its manifest.
+EXPOSURES = {
+    "framework/framework_controls.json5": "framework_controls:v1",
+    "recording/camera_and_recording.json5": "camera_and_recording:v1",
+    "robot/robot_control.json5": "robot_control:v1",
+    "workflow/workflow_controls.json5": "workflow_controls:v1",
+}
+
+
+def manifest_id(document: dict) -> str:
+    """The name and the tag of the manifest of `document`, as a launcher
+    lists them."""
+    manifest = document["manifest"]
+    return f'{manifest["name"]}:{manifest["tag"]}'
+
+
+def test_the_checkout_holds_the_exposures_of_this_repository() -> None:
+    found = {document_name(path): manifest_id(read_json5(path)) for path in exposure_documents(REPOSITORY_ROOT)}
+    assert found == EXPOSURES, (
+        f"the checkout holds {found}, and EXPOSURES lists {EXPOSURES}: list each exposure of this repository, "
+        "and no other"
+    )
+
+
+def test_the_manifest_of_a_document_gives_its_name_and_its_tag() -> None:
+    assert manifest_id(parse_json5('{ manifest: { name: "robot_stack", tag: "v2" } }')) == "robot_stack:v2"
 
 
 @pytest.mark.parametrize("family", (FRAMEWORK, WORKFLOW), ids=lambda family: family.directory)
@@ -182,7 +213,7 @@ def test_a_contract_target_under_framework_is_caught(tmp_path: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize("directory", ["robot", "simulation", "recording"])
+@pytest.mark.parametrize("directory", ["robot", "workflow", "recording"])
 def test_a_daemon_target_outside_framework_is_caught(tmp_path: Path, directory: str) -> None:
     (tmp_path / directory).mkdir()
     path = tmp_path / directory / "robot_stack.json5"

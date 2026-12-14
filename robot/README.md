@@ -22,8 +22,6 @@ components under `motor_health` and `alerts`; `identity`, its model and the mach
 `limbs`, its arm and gripper names with the joints behind each arm; and
 `notes`, anything that could not be read for it. A call naming a robot that is not there, a tool
 it does not answer, or a camera it does not have is refused, and the refusal names what is there.
-When the robots run in a simulation their names here are their names in the simulated world's
-`scene.get_robots_list`.
 
 Every other tool takes `robot`. The robot's identity, guide, moves and state:
 
@@ -306,9 +304,7 @@ The server's `instructions` tell a model:
 - what the result of `robot.move_to_ready` and `robot.move_to_home` reports.
 
 A client can read this endpoint alone, on the physical robots or for one task, so no text of the
-document names another endpoint or a tool of one. The simulated world's instructions say that a
-robot's name there is its name here, how its world frame maps to the robot frame, and that it never
-completes a task. The rule and its test are in
+document names another endpoint or a tool of one. The rule and its test are in
 [The robots' endpoint names no other endpoint](../README.md#the-robots-endpoint-names-no-other-endpoint).
 
 The description of each move, of `robot.stop`, and of each setter of the motion planner, the
@@ -318,8 +314,8 @@ navigator and the brain's model says what holds after the call. That sentence be
 ## Launching it
 
 The [launchers hub](https://github.com/Peppy-bot/launchers-hub) serves the exposure as the
-`robot_control` axis of every launcher with robots, deployed by `simulation_mcp` and selected with
-`--with robot_control` on the others, one server for the stack, `mcp/fragments/robot_control.json5`.
+`robot_control` axis of every launcher with robots, selected with `--with robot_control`, one
+server for the stack, `mcp/fragments/robot_control.json5`.
 Every robot beside it is listed with its identity, where it carries its sensors and where each of
 its frames stands. An arm robot is listed with its limb state and where its design lets it work,
 on an OpenArm with its collision readout too, on an OpenArm v2 with its motion planner, on the
@@ -333,30 +329,26 @@ or simulated. A join adds its robot to the running server and a removal takes it
 comes from the command line or from `stack.join` and `stack.remove` on the framework's endpoint:
 
 ```sh
-peppy stack launch simulation_mcp                                                   # Waldo, this endpoint beside the simulated world's, the framework's and the workflows', no robot listed
-peppy stack launch simulation_mcp --join openarm_sim:alpha                          # alpha, an OpenArm v2 on this endpoint
-peppy stack launch simulation_mcp --join openarm_sim:alpha,so101_sim:charlie        # alpha and an SO-101 on the one URL
-peppy stack join openarm_sim:bravo                                                  # listed when the join returns
-peppy stack launch simulation_mcp --with mujoco,world_control=none                  # MuJoCo, this endpoint, the framework's and the workflows'
+peppy stack launch openarm_simulation --with mujoco,robot_control                    # alpha, an OpenArm v2 in MuJoCo, on this endpoint
+peppy stack launch openarm_simulation --with mujoco,robot_control,alpha.cameras_sim  # alpha with its cameras served
+peppy stack join so101_sim:charlie                                                   # an SO-101 on the one URL, listed when the join returns
+peppy stack launch openarm_simulation --with isaac_sim,robot_control                 # Isaac Sim, this endpoint
 peppy stack launch physical --with robot_control
-peppy stack join openarm:alpha --with openarm_v2,cameras                            # the real robot
+peppy stack join openarm:alpha --with openarm_v2,cameras                             # the real robot
 ```
 
 The endpoint, the tools, the resources, and every command below are identical under all of them.
-Only Waldo models the cameras' response, so under MuJoCo and Isaac Sim the frames, `camera.info`
-and the geometry tools work and the setters refuse, with a failure kind and a message, as the
-`instructions` tell a model to expect. On hardware the `uvc_camera_linux` and `zed_camera` nodes
+Under MuJoCo and Isaac Sim the frames, `camera.info` and the geometry tools work and the camera
+setters refuse, with a failure kind and a message, as the `instructions` tell a model to expect.
+On hardware the `uvc_camera_linux` and `zed_camera` nodes
 describe no profile or geometry, so the listing leaves those tools out of such a robot's `tools`
-and a call on them is refused. The `simulation_mcp` launch also serves the two other endpoints of a simulation stack, one
-per family, as the [repository README](../README.md#repository-structure) describes. The simulated
-world's endpoint, [`simulation:v1`](../simulation/simulation.json5), is on port 8902. It has no
-counterpart on the real robots, and a client moving there drops that entry. The framework's
-endpoint, [`framework_controls:v1`](../framework/framework_controls.json5), is on port 8903, and
-the `robot_control` option of `simulation_mcp` deploys it with this endpoint. Its `stack.join`
-adds a robot to the stack, and this endpoint lists the robot when the call completes. Its
-`stack.remove` removes a robot, and this endpoint stops listing it. A client moving to the real
-robots keeps that entry where the launcher of the real robots deploys the framework's endpoint. No
-launcher of the launchers hub deploys it on the real robots.
+and a call on them is refused. The `robot_control` option also deploys the framework's endpoint,
+[`framework_controls:v1`](../framework/framework_controls.json5), on port 8903, as the
+[repository README](../README.md#repository-structure) describes, so a client can halt the stack.
+Where a launcher scopes the `stack` target of that endpoint, its `stack.join` adds a robot to the
+stack, and this endpoint lists the robot when the call completes, and its `stack.remove` removes a
+robot, and this endpoint stops listing it. The launchers of the launchers hub leave that target
+vacant: their robots join from the command line.
 
 The endpoint is `http://127.0.0.1:8900/robot_control/v1/mcp`, listed by `peppy stack list` in its
 `Instance endpoints` table.
