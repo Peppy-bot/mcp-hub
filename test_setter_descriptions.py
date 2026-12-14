@@ -118,6 +118,7 @@ UNCOVERED_TARGETS = {
         "workspace": NO_SETTER,
         "item_perception": "its actions are the brain's sequences",
         "item_manipulation": "its actions are the brain's sequences",
+        "task_director": "its run is a whole task, whose end the verdict of the task says",
         "recorder": "its action records an episode",
     },
     RECORDING_DOCUMENT: {
