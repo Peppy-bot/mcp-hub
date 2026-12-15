@@ -117,7 +117,7 @@
       contract: {
         name: "postures",
         tag: "v1",
-        sha256: "12513783f5548d07f857568e13fade6d2083fbe4aa2d01abab4cbba34fc6322b",
+        sha256: "26a200eab9d71ac3bd3122274d345b84e7875fb8d832751780d80641a81696ba",
       },
       actions: [
         {
@@ -148,7 +148,7 @@
       contract: {
         name: "limb_motion",
         tag: "v1",
-        sha256: "174c5b5ad3aa9711cdcd60cbcb1952b7c0bc89cc2b4ccff7b4c15987a7d2186d",
+        sha256: "8d3848d85d8738421f6938f7198239af2f564fb16c11130ee7bfd43a50ab2df9",
       },
       actions: [
         {
