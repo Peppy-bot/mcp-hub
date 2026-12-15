@@ -402,7 +402,7 @@
       contract: {
         name: "rgb_camera",
         tag: "v1",
-        sha256: "ff5063bea27d4b67d73a6b40c875f0ec45834c9b4111b0a0690517853d68418d",
+        sha256: "17606c7a7219359a516c4660b49e1f4e924522a11ddfd3e9425d6b2c78353d7d",
       },
       argument: "camera",
       topics: [
@@ -449,21 +449,21 @@
         {
           member: "set_exposure",
           tool: "camera.set_exposure",
-          description: "Set the camera's exposure. mode is auto or manual; value is the manual exposure in the device's unit and range, which camera_profile.get reports, and is ignored in auto mode. A refused request changes nothing. Answers with current_value, the effective exposure after the call.",
+          description: "Set the camera's exposure. mode is auto or manual: manual mode requires value, the manual exposure in the device's unit and range, which camera_profile.get reports, and auto mode takes none, so leave value out in auto mode. A refused request changes nothing. Answers with current_value, the effective exposure after the call, or -1 when the camera has none to report, as some devices do in auto mode.",
           operation: "mutating",
           deadline_ms: 2000,
         },
         {
           member: "set_gain",
           tool: "camera.set_gain",
-          description: "Set the camera's gain in the device's unit and range, which camera_profile.get reports. A refused request changes nothing. Answers with current_value, the effective gain after the call.",
+          description: "Set the camera's gain in the device's unit and range, which camera_profile.get reports. A refused request changes nothing. Answers with current_value, the effective gain after the call, or -1 when the camera has none to report.",
           operation: "mutating",
           deadline_ms: 2000,
         },
         {
           member: "set_white_balance",
           tool: "camera.set_white_balance",
-          description: "Set the camera's white balance. mode is auto or manual; temperature is the manual color temperature in kelvin, in the device's range, and is ignored in auto mode. A refused request changes nothing. Answers with current_temperature, the effective temperature after the call.",
+          description: "Set the camera's white balance. mode is auto or manual: manual mode requires temperature, the manual color temperature in kelvin, in the device's range, and auto mode takes none, so leave temperature out in auto mode. A refused request changes nothing. Answers with current_temperature, the effective temperature after the call, or -1 when the camera has none to report, as some devices do in auto mode.",
           operation: "mutating",
           deadline_ms: 2000,
         },
@@ -483,7 +483,7 @@
       contract: {
         name: "rgbd_camera",
         tag: "v1",
-        sha256: "fddde6edcfed73c464431e18bf1bc5d96378927507719b8cec6761fb020fb7df",
+        sha256: "15ef76a32df2a61e0cb009bc0f351d263fd49a22b71aa63025b0e126d8344d96",
       },
       argument: "camera",
       topics: [
@@ -575,21 +575,21 @@
         {
           member: "set_color_exposure",
           tool: "depth_camera.set_exposure",
-          description: "Set the camera's color exposure. mode is auto or manual; value is the manual exposure in the device's unit and range, which camera_profile.get reports, and is ignored in auto mode. A device that runs automatic exposure only refuses mode manual. A refused request changes nothing. Answers with current_value, the effective exposure after the call.",
+          description: "Set the camera's color exposure. mode is auto or manual: manual mode requires value, the manual exposure in the device's unit and range, which camera_profile.get reports, and auto mode takes none, so leave value out in auto mode. A device that runs automatic exposure only refuses mode manual. A refused request changes nothing. Answers with current_value, the effective exposure after the call, or -1 when the camera has none to report, as some devices do in auto mode.",
           operation: "mutating",
           deadline_ms: 2000,
         },
         {
           member: "set_color_gain",
           tool: "depth_camera.set_gain",
-          description: "Set the camera's color gain in the device's unit and range, which camera_profile.get reports. A refused request changes nothing. Answers with current_value, the effective gain after the call.",
+          description: "Set the camera's color gain in the device's unit and range, which camera_profile.get reports. A refused request changes nothing. Answers with current_value, the effective gain after the call, or -1 when the camera has none to report.",
           operation: "mutating",
           deadline_ms: 2000,
         },
         {
           member: "set_color_white_balance",
           tool: "depth_camera.set_white_balance",
-          description: "Set the camera's color white balance. mode is auto or manual; temperature is the manual color temperature in kelvin, in the device's range, and is ignored in auto mode. A refused request changes nothing. Answers with current_temperature, the effective temperature after the call.",
+          description: "Set the camera's color white balance. mode is auto or manual: manual mode requires temperature, the manual color temperature in kelvin, in the device's range, and auto mode takes none, so leave temperature out in auto mode. A refused request changes nothing. Answers with current_temperature, the effective temperature after the call, or -1 when the camera has none to report, as some devices do in auto mode.",
           operation: "mutating",
           deadline_ms: 2000,
         },
