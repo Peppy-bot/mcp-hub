@@ -100,8 +100,6 @@ DEMO_POSTURE_DURATION_S = 4.0
 SETTLE_POSITION_TOLERANCE_M = 0.02
 SETTLE_ORIENTATION_TOLERANCE_RAD = 0.15
 SETTLE_TIMEOUT_S = 2.0
-# The contact gap the arm move sends when none is given: no contact check.
-NO_CONTACT_CHECK_M = 0.0
 
 EXIT_OK = 0
 EXIT_NOT_DONE = 1
@@ -409,8 +407,10 @@ def command_move_to_home(client, args, out, sleep):
 def command_move_arm(client, args, out, sleep):
     """Move the arm to a pose in the robot frame with no timestamp, which the
     robot places at the latest time; with no orientation, the grasp point
-    keeps the turn it starts with."""
+    keeps the turn it starts with, and with no contact gap, the move has no
+    contact check."""
     orientation = {} if args.orientation is None else {"orientation": args.orientation}
+    contact_gap = {} if args.contact_gap_m is None else {"contact_gap_m": args.contact_gap_m}
     target = {"frame": robot_frame(client, args.robot), "position": args.position, **orientation}
     goal = {
         "arm_name": args.arm,
@@ -419,7 +419,7 @@ def command_move_arm(client, args, out, sleep):
         "settle_position_tolerance_m": args.settle_position_tolerance_m,
         "settle_orientation_tolerance_rad": args.settle_orientation_tolerance_rad,
         "settle_timeout_s": args.settle_timeout_s,
-        "contact_gap_m": args.contact_gap_m,
+        **contact_gap,
     }
     return run_move(client, TOOL_MOVE_ARM, addressed(args.robot, goal), out, sleep)
 
@@ -442,8 +442,11 @@ def opening_value(text):
     return opening
 
 
-def gripper_goal(gripper_name, opening, max_effort=0.0, settle_timeout_s=SETTLE_TIMEOUT_S):
-    return {"gripper_name": gripper_name, "opening": opening, "max_effort": max_effort, "settle_timeout_s": settle_timeout_s}
+def gripper_goal(gripper_name, opening, max_effort=None, settle_timeout_s=SETTLE_TIMEOUT_S):
+    """A move_gripper goal; with no max_effort, the gripper's configured
+    ceiling applies."""
+    effort = {} if max_effort is None else {"max_effort": max_effort}
+    return {"gripper_name": gripper_name, "opening": opening, **effort, "settle_timeout_s": settle_timeout_s}
 
 
 def command_move_gripper(client, args, out, sleep):
@@ -531,9 +534,8 @@ def build_parser():
     arm.add_argument(
         "--contact-gap-m",
         type=float,
-        default=NO_CONTACT_CHECK_M,
         help="how far the measured grasp point may fall behind its command before the move ends on contact "
-        "and completes; 0 is no contact check",
+        "and completes; leave it out for no contact check",
     )
     arm.set_defaults(run=command_move_arm)
 
@@ -547,7 +549,7 @@ def build_parser():
         help="fraction of jaw travel: 0 closed, 1 fully open; or the word closed or open",
     )
     gripper.add_argument(
-        "--max-effort", type=float, default=0.0, help="effort cap toward the target; 0 is no preference"
+        "--max-effort", type=float, help="effort cap toward the target; leave it out for the configured ceiling"
     )
     gripper.add_argument(
         "--settle-timeout-s",

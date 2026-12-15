@@ -124,13 +124,13 @@ TOOL_FIELDS = {
         "settle_position_tolerance_m": "number",
         "settle_orientation_tolerance_rad": "number",
         "settle_timeout_s": "number",
-        "contact_gap_m": "number",
+        "contact_gap_m": OptionalField("number"),
         demo.ROBOT_ARGUMENT: "string",
     },
     demo.TOOL_MOVE_GRIPPER: {
         "gripper_name": "string",
         "opening": "number",
-        "max_effort": "number",
+        "max_effort": OptionalField("number"),
         "settle_timeout_s": "number",
         demo.ROBOT_ARGUMENT: "string",
     },
@@ -792,6 +792,16 @@ class ScriptTests(StandInCase):
         for poll in server.calls("tasks/get"):
             self.assertEqual(poll.headers["mcp-name"], poll.params["taskId"])
 
+    def test_a_gripper_move_sends_its_effort_cap_only_when_given(self):
+        server = self.serve()
+        self.run_script(server, "move-gripper", "--robot", ROBOT, "--gripper", "left_gripper", "--opening", "0")
+        self.run_script(
+            server, "move-gripper", "--robot", ROBOT, "--gripper", "left_gripper", "--opening", "0", "--max-effort", "1.5"
+        )
+        sent = [call.params["arguments"] for call in server.calls("tools/call")]
+        self.assertEqual([arguments.get("max_effort") for arguments in sent], [None, 1.5])
+        self.assertNotIn("max_effort", sent[0])
+
     def test_the_word_open_sends_a_fully_open_gripper(self):
         server = self.serve()
         code, _, err, _ = self.run_script(server, "move-gripper", "--robot", ROBOT, "--gripper", "left_gripper", "--opening", "open")
@@ -847,7 +857,6 @@ class ScriptTests(StandInCase):
                 "settle_position_tolerance_m": demo.SETTLE_POSITION_TOLERANCE_M,
                 "settle_orientation_tolerance_rad": demo.SETTLE_ORIENTATION_TOLERANCE_RAD,
                 "settle_timeout_s": demo.SETTLE_TIMEOUT_S,
-                "contact_gap_m": demo.NO_CONTACT_CHECK_M,
             },
         )
 
@@ -865,7 +874,6 @@ class ScriptTests(StandInCase):
                 "settle_position_tolerance_m": demo.SETTLE_POSITION_TOLERANCE_M,
                 "settle_orientation_tolerance_rad": demo.SETTLE_ORIENTATION_TOLERANCE_RAD,
                 "settle_timeout_s": demo.SETTLE_TIMEOUT_S,
-                "contact_gap_m": demo.NO_CONTACT_CHECK_M,
             },
         )
 
