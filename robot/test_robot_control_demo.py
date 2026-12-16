@@ -424,7 +424,8 @@ def in_call_result(tool, steps):
     settled = steps[-1]
     if isinstance(settled, GoalEnd):
         return settled.call_result
-    return tool_error(f"deadline exceeded: the goal did not reach a terminal state within {DEADLINE_MS[tool]} ms")
+    overrun = f"deadline exceeded: the goal did not reach a terminal state within {DEADLINE_MS[tool]} ms"
+    return failed_without_kind(overrun).call_result
 
 
 class StandInHandler(http.server.BaseHTTPRequestHandler):
@@ -1126,7 +1127,9 @@ class ClientTests(StandInCase):
             (
                 "never settled",
                 working(),
-                tool_error("deadline exceeded: the goal did not reach a terminal state within 65000 ms"),
+                tool_error(
+                    "the action failed: deadline exceeded: the goal did not reach a terminal state within 65000 ms"
+                ),
             ),
         ]
         arguments = {demo.ROBOT_ARGUMENT: ROBOT, "duration_s": 1.0}
