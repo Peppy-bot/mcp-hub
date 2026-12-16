@@ -88,8 +88,8 @@ by the same rule.
 robot's backbone, which implements `robot_stop`. Then each arm holds where it stands, each gripper
 holds where it was commanded to be when the stop came, no gripper opens, and a mobile base comes to
 rest at its deceleration limits and is held at rest against the leader that streams velocities to
-it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move with
-`contact_gap_m` above 0 also ends on contact: it completes with `ended_on_contact` true once the
+it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move that gives
+`contact_gap_m` also ends on contact: it completes with `ended_on_contact` true once the
 measured grasp point falls farther behind its command than the gap, as it does when the arm sets a
 held item down. After an arm move that ended on contact, failed or was cancelled, the arm holds
 where it stands. A robot that is a mobile base has no limbs: the listing reports its `limbs` as null, with a note
