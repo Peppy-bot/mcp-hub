@@ -275,8 +275,8 @@ A run and a trial report progress at each of their events and at least every 5 s
 | `fleet.halt` | `robot_leases:v1` `halt` | mutating, 5 s |
 | `fleet.clear_halt` | `robot_leases:v1` `clear_halt` | mutating, 5 s |
 
-The launcher selects the `fleet` tools. Ask the operator responsible for the stack to check
-why it stopped and decide when to clear the halt. The operator can use `fleet.clear_halt`
+The launcher selects the `fleet` tools. If you operate the stack, check why it stopped
+and decide when to clear the halt. Use `fleet.clear_halt`
 when the launcher enables it, or `peppy stack clear-halt` on the coordinating daemon.
 
 `stack.list` reports the robot options that a client can add, with the model, the description, the features and the kind (`simulated` or `physical`) of each, the machines of the stack, the robots of these options on the stack, whether the software of each runs, the launcher of the stack, `max_copies`, the most robots of these options that the stack holds, and `change`, the addition or removal of one of these robots that runs now, from any client. A robot that is being added is in the robots of the stack only once its addition has succeeded. `stack.join` adds a robot of an option under a name, and `stack.remove` removes one, as `peppy stack remove NAME` does. A cancel of a call stops the change of the stack at the step it reached, and the stack ends the change as a failure at that step ends it. A call that closes, by a lost connection too, is cancelled, and a task outlives its connection. The endpoint cancels a change that sends no progress for one progress window, 660 s, and the call or the task fails. `stack.list` reports the change under `change` until it ends. A lease of another client refuses `stack.join` under the name of the robot that it leases, and `stack.remove` of that robot, with the failure kind `leased`. `stack.recent_calls` is the endpoint's call record: the calls that change the stack or its halt, `fleet.halt` and `fleet.clear_halt` included.

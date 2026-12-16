@@ -1057,6 +1057,7 @@ class ScriptTests(StandInCase):
         code, out, _, _ = self.run_script(server, "demo", "--robot", ROBOT)
         self.assertEqual(code, demo.EXIT_NOT_DONE)
         self.assertIn("alpha lacks robot.move_to_home", out)
+        self.assertIn(f"`uv run robot_control_demo.py --endpoint {server.url} tools`", out)
         self.assertEqual([call.params["name"] for call in server.calls("tools/call")], [demo.TOOL_LIST])
 
     def test_the_demo_stops_at_the_first_move_the_robot_did_not_do(self):

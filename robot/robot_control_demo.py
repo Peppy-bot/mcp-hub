@@ -40,6 +40,7 @@ import argparse
 import base64
 import json
 import math
+import shlex
 import sys
 import time
 import urllib.error
@@ -473,8 +474,10 @@ def command_demo(client, args, out, sleep):
     steps.append((TOOL_MOVE_TO_HOME, {"duration_s": args.duration_s}))
     missing = {tool for tool, _ in steps} - set(listed[args.robot]["tools"])
     if missing:
+        endpoint = "" if client.endpoint == DEFAULT_ENDPOINT else f" --endpoint {shlex.quote(client.endpoint)}"
         print(
-            f"{args.robot} lacks {joined(sorted(missing))}. Run `uv run robot_control_demo.py tools` for available moves.",
+            f"{args.robot} lacks {joined(sorted(missing))}. "
+            f"Run `uv run robot_control_demo.py{endpoint} tools` for available moves.",
             file=out,
         )
         return EXIT_NOT_DONE
