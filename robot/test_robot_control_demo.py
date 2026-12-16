@@ -138,6 +138,8 @@ TOOL_FIELDS = {
     demo.TOOL_LIST: {},
     # A read of one robot, which answers within the call.
     demo.TOOL_DESCRIBE_SENSORS: {demo.ROBOT_ARGUMENT: "string"},
+    "brain.get_model": {demo.ROBOT_ARGUMENT: "string"},
+    "task_director.get_state": {demo.ROBOT_ARGUMENT: "string"},
 }
 DEADLINE_MS = {
     demo.TOOL_MOVE_TO_READY: 65000,
@@ -753,15 +755,26 @@ class StandInCase(unittest.TestCase):
 
 
 class ScriptTests(StandInCase):
-    def test_tools_prints_what_the_endpoint_advertises(self):
-        server = self.serve()
+    def test_tools_names_the_robots_that_answer_each_tool(self):
+        alpha = {"robot": "alpha", "tools": [demo.TOOL_MOVE_ARM, "brain.get_model"]}
+        charlie = {"robot": "charlie", "tools": [demo.TOOL_MOVE_ARM]}
+        server = self.serve(Scenario(robots=[alpha, charlie]))
         code, out, err, _ = self.run_script(server, "tools")
         self.assertEqual(code, demo.EXIT_OK, err)
         self.assertIn(TITLE, out)
-        self.assertIn(INSTRUCTIONS, out)
-        for tool in TOOL_FIELDS:
-            self.assertIn(tool, out)
-        self.assertEqual([received.method for received in server.received], ["server/discover", "tools/list"])
+        self.assertNotIn(INSTRUCTIONS, out)
+        self.assertIn("robot.move_arm (alpha, charlie): Run robot.move_arm.", out)
+        self.assertIn("brain.get_model (alpha): Run brain.get_model.", out)
+        self.assertNotIn("task_director.get_state", out)
+        methods = [received.method for received in server.received]
+        self.assertEqual(methods, ["server/discover", "tools/list", "tools/call"])
+
+    def test_tools_keeps_endpoint_tools_when_the_stack_is_empty(self):
+        server = self.serve(Scenario(robots=[]))
+        code, out, err, _ = self.run_script(server, "tools")
+        self.assertEqual(code, demo.EXIT_OK, err)
+        self.assertIn("robot.list: Run robot.list.", out)
+        self.assertNotIn(demo.TOOL_MOVE_ARM, out)
 
     def test_a_move_completes_and_quotes_the_result(self):
         server = self.serve(Scenario({demo.TOOL_MOVE_TO_READY: [working(), working("planning"), posture_done()]}))
@@ -1037,6 +1050,14 @@ class ScriptTests(StandInCase):
         self.assertEqual(code, demo.EXIT_ENDPOINT)
         self.assertIn("`ghost` is not a robot of this stack; the robots are `alpha`, `charlie`", err)
         self.assertEqual(server.tasks, {})
+
+    def test_the_demo_checks_the_whole_sequence_before_moving(self):
+        alpha = {**ROBOTS[0], "tools": [demo.TOOL_MOVE_TO_READY, demo.TOOL_MOVE_GRIPPER]}
+        server = self.serve(Scenario(robots=[alpha]))
+        code, out, _, _ = self.run_script(server, "demo", "--robot", ROBOT)
+        self.assertEqual(code, demo.EXIT_NOT_DONE)
+        self.assertIn("alpha lacks robot.move_to_home", out)
+        self.assertEqual([call.params["name"] for call in server.calls("tools/call")], [demo.TOOL_LIST])
 
     def test_the_demo_stops_at_the_first_move_the_robot_did_not_do(self):
         refusal = refused("leader_streaming", "a leader streams left_gripper")
