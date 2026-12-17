@@ -116,6 +116,20 @@ def test_the_framework_document_selects_the_fleet_listing_and_the_halt() -> None
     assert "actions" not in fleet and "topics" not in fleet
 
 
+def test_the_framework_leaves_clearing_a_halt_to_a_human() -> None:
+    document = read_json5(REPOSITORY_ROOT / "framework" / "framework_controls.json5")
+    instructions = document["server"]["instructions"]
+    descriptions = {
+        service["member"]: service["description"]
+        for service in document["targets"]["fleet"]["services"]
+    }
+    assert "halted_by" in instructions
+    assert "A human decides when to clear the halt." in instructions
+    assert "fleet.clear_halt" not in instructions
+    assert "the operator" not in (instructions + descriptions["halt"]).lower()
+    assert "only when the user explicitly asks to clear it" in descriptions["clear_halt"]
+
+
 _COMPLIANT = """// A framework exposure that follows every rule.
 {
   peppy_schema: "mcp_exposure/v1",

@@ -3,8 +3,8 @@
 `robot_control.json5` (manifest `robot_control:v1`) is the robots' own surface: one endpoint for
 every robot of the stack, whatever its model, the same document served on the physical robots and
 on their simulated twins, so everything a model does through it transfers between them. Every
-target is a set the stack's robots fill, and every call names its robot, so one URL serves one
-robot or ten and is the same before and after any join.
+target is a set the stack's robots fill. Every robot-specific call names its robot, so one
+URL serves one robot or ten and stays the same after a join.
 
 A model starts with the listing:
 
@@ -12,10 +12,8 @@ A model starts with the listing:
 | ------------ | -------------- |
 | `robot.list` | read only, 2 s |
 
-It lists every robot present. Each entry carries `robot`, the name every other tool takes;
-`tools`, the tools that robot answers: the `robot.` tools, and the `brain.`, `recorder.`,
-`planner.` and `navigator.` tools of its brain, its recorder, its motion planner and its navigator
-where it has them;
+It lists every robot present. Each entry carries `robot`, the name each robot-specific tool takes;
+`tools`, the tools that robot answers;
 `resources`, the resources it publishes, each read at `peppy://resource/<name>`; `members`, its
 camera names under `camera` (color) and `depth_camera` (carrying depth), and its motor-bearing
 components under `motor_health` and `alerts`; `identity`, its model and the machine hosting it;
@@ -23,7 +21,11 @@ components under `motor_health` and `alerts`; `identity`, its model and the mach
 `notes`, anything that could not be read for it. A call naming a robot that is not there, a tool
 it does not answer, or a camera it does not have is refused, and the refusal names what is there.
 
-Every other tool takes `robot`. The robot's identity, guide, moves and state:
+`tools/list` describes the whole catalog. Recommend a tool for a robot only when its name
+appears under `tools` for that robot in `robot.list`. Check again after a join or removal.
+The endpoint serves `robot.list` and `robot.recent_calls` even on an empty stack.
+
+The robot's identity, guide, moves and state:
 
 | Tool or resource            | Contract member                     | Policy                          |
 | --------------------------- | ----------------------------------- | ------------------------------- |
@@ -196,14 +198,20 @@ holds, each naming its motor in words. A component that goes quiet reads as stal
 last report and 6 s after its last alert set. A simulated robot has no motors to report on and
 lists no component.
 
-A robot with a brain answers `brain.scan_items`, `brain.identify_item`, `brain.grab_item`,
-`brain.place_item`, `brain.drop_item`, `brain.abort` and `brain.switch_model` as tasks and
-`brain.get_state`, `brain.get_model` and `brain.list_models` as tools (`item_perception:v1`,
-`item_manipulation:v1`, `brain_model:v1`), one with a task director `task_director.run` and
-`task_director.abort` as tasks and `task_director.get_state` as a tool (`task_director:v1`: a
-task given in words, run in a closed loop under the caller's lease), and one with a recorder
-`recorder.record_episode` (`episode_recording:v1`), confirmation gated. A scan and an identify
-report each item's region in the picture `depth_camera.look` gives for the camera they name, with
+These optional tools require a launcher to bind the corresponding contract to a provider
+on that robot. The default public launchers supply none of these four bindings.
+
+| Contract | Tasks | Other tools |
+| --- | --- | --- |
+| `item_perception:v1` | `brain.scan_items`, `brain.identify_item` | None |
+| `item_manipulation:v1` | `brain.grab_item`, `brain.place_item`, `brain.drop_item`, `brain.abort` | `brain.get_state` |
+| `brain_model:v1` | `brain.switch_model` | `brain.get_model`, `brain.list_models`, `brain.forget` |
+| `task_director:v1` | `task_director.run`, `task_director.abort` | `task_director.get_state` |
+
+A task director runs a task given in words in a closed loop under the caller's lease.
+A recorder provides `recorder.record_episode` (`episode_recording:v1`), confirmation gated.
+`brain.scan_items` and `brain.identify_item` report each item's region in the picture that
+`depth_camera.look` gives for the named camera, with
 the picture's size, and each item's point in the robot frame at that picture's capture time.
 Resources are published per robot, `alpha/robot.limb_state`, `alpha/wrist_left/camera.latest_frame`,
 `alpha/chest/depth_camera.latest_depth_samples`, `alpha/left_arm_inst/alerts.active`, and the
@@ -276,7 +284,7 @@ Every contract is pinned by sha256 to the document this exposure was written aga
 cameras' brightness and contrast and the navigator's occupancy grid, `map_grids`, stay private.
 The server's `instructions` tell a model:
 
-- to list first, and that what a robot cannot do through these tools, it cannot do;
+- to list first and check every suggested tool against the selected robot's `tools`;
 - how to address the limbs, that a mobile base has none, which units apply, and the frame rule:
   the frame and the timestamp of every point, pose and velocity, and the kinds of a call whose
   frame the robot cannot place;
@@ -337,7 +345,7 @@ peppy stack launch physical --with robot_control
 peppy stack join openarm:alpha --with openarm_v2,cameras                             # the real robot
 ```
 
-The endpoint, the tools, the resources, and every command below are identical under all of them.
+The endpoint address stays the same. Each stack determines its tools and resources.
 Under MuJoCo and Isaac Sim the frames, `camera.info` and the geometry tools work and the camera
 setters refuse, with a failure kind and a message, as the `instructions` tell a model to expect.
 On hardware the `uvc_camera_linux` and `zed_camera` nodes
@@ -374,14 +382,15 @@ uv run robot_control_demo.py move-to-home --robot alpha --duration-s 4
 uv run robot_control_demo.py demo --robot alpha
 ```
 
-`tools` asks the endpoint what it advertises (`server/discover`, then `tools/list`) and prints the
-title, the instructions, and every tool with its description, the camera tools included. `list`
+`tools` prints the endpoint title and each available tool with its description. It matches
+the catalog from `tools/list` to `robot.list` and names the robots that answer each tool. `list`
 calls `robot.list` and prints every robot with its limbs, its cameras, the tools it answers and
 the resources it publishes. Each move has a subcommand naming its robot; the script drives the
 moves alone and reads no camera. `move-arm` gives its pose in the robot frame, whose name it reads
 from `robot.describe_sensors`, with no timestamp, for the latest time, and with no orientation when
-`--orientation` is left out. `demo` brings the robot's arms to ready, closes and opens every
-gripper the listing gives it, and returns home, stopping at the first move that does not complete.
+`--orientation` is left out. `demo` checks that the robot lists every move in the sequence before
+starting. It brings the arms to ready, closes and opens every listed gripper, and returns home,
+stopping at the first move that does not complete.
 `--endpoint <url>` points the script at another endpoint. Ctrl-C cancels the move in flight
 through `tasks/cancel` and waits for the robot to settle.
 
@@ -390,9 +399,9 @@ carries the robot's failure in its data: `outcome` (`refused` or `failed`), `fai
 `message`. The script prints the three, or the endpoint's own words for a task that failed without
 a failure kind, such as a goal that the robot abandoned.
 
-Exit codes: 0 the move completed; 1 the robot did not do it (a refused goal, a failed move, or a
-robot that is not listed); 2 the endpoint could not be reached or refused the request; 130 the move
-was cancelled.
+The client exits with 0 on success and 1 for a refused goal, a failed move, a missing robot
+or a missing demo tool. An unreachable endpoint or a refused request gives 2. A canceled move
+gives 130.
 
 ## The environment
 

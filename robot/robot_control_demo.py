@@ -40,6 +40,7 @@ import argparse
 import base64
 import json
 import math
+import shlex
 import sys
 import time
 import urllib.error
@@ -337,12 +338,16 @@ def command_tools(client, args, out, sleep):
     discovered = client.request("server/discover")
     server_info = discovered.get("_meta", {}).get(META_SERVER_INFO, {})
     print(server_info.get("title") or server_info.get("name") or client.endpoint, file=out)
-    instructions = discovered.get("instructions")
-    if instructions:
-        print(instructions, file=out)
-    print("", file=out)
-    for tool in client.request("tools/list").get("tools", []):
-        print(f"{tool['name']}: {tool.get('description', '')}", file=out)
+    tools = client.request("tools/list")["tools"]
+    robots = list_robots(client)
+    for tool in tools:
+        name = tool["name"]
+        if ROBOT_ARGUMENT in tool["inputSchema"].get("required", []):
+            providers = [robot["robot"] for robot in robots if name in robot["tools"]]
+            if not providers:
+                continue
+            name = f"{name} ({joined(providers)})"
+        print(f"{name}: {tool.get('description', '')}", file=out)
     return EXIT_OK
 
 
@@ -467,6 +472,15 @@ def command_demo(client, args, out, sleep):
     steps += [(TOOL_MOVE_GRIPPER, gripper_goal(gripper, GRIPPER_CLOSED)) for gripper in grippers]
     steps += [(TOOL_MOVE_GRIPPER, gripper_goal(gripper, GRIPPER_OPEN)) for gripper in grippers]
     steps.append((TOOL_MOVE_TO_HOME, {"duration_s": args.duration_s}))
+    missing = {tool for tool, _ in steps} - set(listed[args.robot]["tools"])
+    if missing:
+        endpoint = "" if client.endpoint == DEFAULT_ENDPOINT else f" --endpoint {shlex.quote(client.endpoint)}"
+        print(
+            f"{args.robot} lacks {joined(sorted(missing))}. "
+            f"Run `uv run robot_control_demo.py{endpoint} tools` for available moves.",
+            file=out,
+        )
+        return EXIT_NOT_DONE
     for number, (tool, goal) in enumerate(steps, start=1):
         print(f"demo step {number}/{len(steps)}", file=out)
         code = run_move(client, tool, addressed(args.robot, goal), out, sleep)
@@ -485,7 +499,7 @@ def build_parser():
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="the exposure's MCP endpoint")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    tools = commands.add_parser("tools", help="print what the endpoint advertises")
+    tools = commands.add_parser("tools", help="print available tools and the robots that answer them")
     tools.set_defaults(run=command_tools)
 
     listing = commands.add_parser("list", help="print every robot of the stack")

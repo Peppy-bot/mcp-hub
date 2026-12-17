@@ -42,7 +42,7 @@ from pathlib import Path
 
 import pytest
 
-from exposure_families import documents_under, texts, tool_names, values_of
+from exposure_families import FRAMEWORK, documents_under, texts, tool_names, values_of
 from exposure_json5 import REPOSITORY_ROOT, document_name, exposure_documents, read_json5
 
 # The directory of the robots' documents, and the document it holds.
@@ -202,6 +202,12 @@ def test_robot_documents_name_no_other_endpoint(path: Path) -> None:
 def test_every_field_path_is_named_by_a_text() -> None:
     unused = unused_field_paths(REPOSITORY_ROOT, FIELD_PATHS)
     assert not unused, f"no text under {ROBOT_DIRECTORY}/ names {sorted(unused)}: remove it from FIELD_PATHS"
+
+
+@pytest.mark.parametrize("path", FRAMEWORK.documents(REPOSITORY_ROOT), ids=document_name)
+def test_framework_guidance_names_only_tools_and_resources_of_this_hub(path: Path) -> None:
+    unknown = names_in_texts(read_json5(path)) - checkout_names(REPOSITORY_ROOT)
+    assert not unknown, f"{document_name(path)}: describe {sorted(unknown)} on the endpoint that serves them"
 
 
 def test_every_name_of_the_checkout_is_a_dotted_name() -> None:
