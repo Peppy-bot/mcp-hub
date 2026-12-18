@@ -204,9 +204,18 @@ on that robot. The default public launchers supply none of these four bindings.
 | Contract | Tasks | Other tools |
 | --- | --- | --- |
 | `item_perception:v1` | `brain.scan_items`, `brain.identify_item` | None |
-| `item_manipulation:v1` | `brain.grab_item`, `brain.place_item`, `brain.drop_item`, `brain.abort` | `brain.get_state` |
+| `item_manipulation:v1` | `brain.grab_item`, `brain.place_item`, `brain.pour_item`, `brain.drop_item`, `brain.abort` | `brain.get_state` |
 | `brain_model:v1` | `brain.switch_model` | `brain.get_model`, `brain.list_models`, `brain.forget` |
 | `task_director:v1` | `task_director.run`, `task_director.abort` | `task_director.get_state` |
+
+`brain.pour_item` tips the container held by the selected gripper and
+returns it upright. Give a destination item or the point where the lip
+should stay, a calibrated offset to the lip and a known loaded mass.
+The offset runs from the grasp point to the spout or low edge of the rim
+in robot axes at upright pickup. The direction points out through that
+edge. Success confirms the motion only. A failed pour, cancel or `brain.abort`
+stops in place, so a tilted container can keep pouring. Inspect the grip
+and restore the upright orientation separately before retrying.
 
 A task director runs a task given in words in a closed loop under the caller's lease.
 A recorder provides `recorder.record_episode` (`episode_recording:v1`), confirmation gated.
