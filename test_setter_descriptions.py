@@ -207,6 +207,7 @@ STAMPED_TOOLS = {
             "navigator.add_zones",
             "brain.grab_item",
             "brain.place_item",
+            "brain.pour_item",
         }
     ),
 }
