@@ -1160,7 +1160,7 @@
       contract: {
         name: "item_manipulation",
         tag: "v1",
-        sha256: "6bf23175abd0fd07bc77b00af3e72ccc5a609b50ddce5f71f5f8af4695e05511",
+        sha256: "79f639b74c27de7ea68fc45aea43fca58fad648d5838e56026923e3207cfdd5b",
       },
       actions: [
         {
