@@ -213,8 +213,9 @@ returns it upright. Give a destination item or the point where the lip
 should stay, a calibrated offset to the lip and a known loaded mass.
 The offset runs from the grasp point to the spout or low edge of the rim
 in robot axes at upright pickup. The direction points out through that
-edge. Success confirms the motion only. A cancel or `brain.abort` stops
-in place, so a tilted container can keep pouring.
+edge. Success confirms the motion only. A failed pour, cancel or `brain.abort`
+stops in place, so a tilted container can keep pouring. Inspect the grip
+and restore the upright orientation separately before retrying.
 
 A task director runs a task given in words in a closed loop under the caller's lease.
 A recorder provides `recorder.record_episode` (`episode_recording:v1`), confirmation gated.
