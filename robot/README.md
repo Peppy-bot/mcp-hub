@@ -17,7 +17,9 @@ It lists every robot present. Each entry carries `robot`, the name each robot-sp
 `resources`, the resources it publishes, each read at `peppy://resource/<name>`; `members`, its
 camera names under `camera` (color) and `depth_camera` (carrying depth), and its motor-bearing
 components under `motor_health` and `alerts`; `identity`, its model and the machine hosting it;
-`limbs`, its arm and gripper names with the joints behind each arm; and
+`limbs`, its arm and gripper names with the joints behind each arm (null on a robot with no arms);
+`capabilities`, its physical locomotion, arm, and sensor capabilities (null when not reported);
+`base`, its mobile base limits and footprint (null on a robot without a mobile base); and
 `notes`, anything that could not be read for it. A call naming a robot that is not there, a tool
 it does not answer, or a camera it does not have is refused, and the refusal names what is there.
 
@@ -30,6 +32,7 @@ The robot's identity, guide, moves and state:
 | Tool or resource            | Contract member                     | Policy                          |
 | --------------------------- | ----------------------------------- | ------------------------------- |
 | `robot.get_identity`        | `robot_identity:v1` `get_identity`  | read only, 2 s                  |
+| `robot.get_capabilities`    | `robot_capabilities:v1` `get_capabilities` | read only, 2 s           |
 | `robot.get_guide`           | `robot_guide:v1` `get_guide`        | read only, 2 s                  |
 | `robot.get_limb_names`      | `limb_state:v1` `get_limb_names`    | read only, 2 s                  |
 | `robot.move_to_ready`       | `postures:v1` `move_to_ready`       | task, 65 s                      |

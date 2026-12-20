@@ -96,6 +96,7 @@ EXPOSED_CONTRACTS = frozenset(
         "postures",
         "rgb_camera",
         "rgbd_camera",
+        "robot_capabilities",
         "robot_guide",
         "robot_identity",
         "robot_stop",
