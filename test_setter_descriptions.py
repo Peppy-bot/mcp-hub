@@ -89,6 +89,7 @@ NO_SETTER = "it has no setter"
 UNCOVERED_TARGETS = {
     ROBOT_DOCUMENT: {
         "identity": NO_SETTER,
+        "capabilities": NO_SETTER,
         "guide": NO_SETTER,
         "limb_state": NO_SETTER,
         "base_state": NO_SETTER,
