@@ -94,7 +94,7 @@
       contract: {
         name: "robot_capabilities",
         tag: "v1",
-        sha256: "2d7f8671d3abb21bdb9046f2903a7182e606206c7f37e35259520e886502a687",
+        sha256: "7f52dcb36119528a43a0297a900271c0167169279736cf84e15e147e2ea90235",
       },
       services: [
         {
