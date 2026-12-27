@@ -92,7 +92,7 @@ by the same rule.
 `robot.stop` ends every planned move in flight on the robot, whoever started it, through the
 robot's backbone, which implements `robot_stop`. Then each arm holds where it stands, each gripper
 holds where it was commanded to be when the stop came, no gripper opens, and a mobile base comes to
-rest at its deceleration limits and is held at rest against the leader that streams velocities to
+rest at its deceleration limits and is held at rest against the writer that streams velocities to
 it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move that gives
 `contact_gap_m` also ends on contact: it completes with `ended_on_contact` true once the
 measured grasp point falls farther behind its command than the gap, as it does when the arm sets a
