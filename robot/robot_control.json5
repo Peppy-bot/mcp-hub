@@ -138,7 +138,7 @@
       contract: {
         name: "postures",
         tag: "v1",
-        sha256: "26a200eab9d71ac3bd3122274d345b84e7875fb8d832751780d80641a81696ba",
+        sha256: "dad7328dcfcc375651ba713ac70ce998efba964314efa7a028731d97b27d3bfa",
       },
       actions: [
         {
@@ -169,7 +169,7 @@
       contract: {
         name: "limb_motion",
         tag: "v1",
-        sha256: "6036b3f3203de25c8ab261424c8a8c8ea9a45e9ce415517c739a7d7a0d0531dc",
+        sha256: "8cead60201df0e209d4d9935fe7b1aa31b7245202f38e344ab538a2fd050fdde",
       },
       actions: [
         {
@@ -222,7 +222,7 @@
       contract: {
         name: "robot_stop",
         tag: "v1",
-        sha256: "87ba70ed6a4268378a82316d9eb02105564552f06ef51be861b128992f4e4b4b",
+        sha256: "38b044a1982c6bb241b495ec05339d2b79e73e8057b319a416e4e1abaaae1c20",
       },
       services: [
         {
@@ -307,7 +307,7 @@
       contract: {
         name: "limb_state",
         tag: "v1",
-        sha256: "9c1395e1d7e78a8bbafb92d0c0a1e671ca2a3db7c9f95fb0a2d0e2ca6f572658",
+        sha256: "66cab668b1fe2ef795260adeda631feb7c29c90b0eb9a4b5c6bba65b89a765c4",
       },
       topics: [
         {
@@ -367,7 +367,7 @@
       contract: {
         name: "motor_health",
         tag: "v1",
-        sha256: "da7274b6cf78dfaf8ca6cdd52d54a2ceb79cf8626605fb22f223b8ddf35e866d",
+        sha256: "c5485cd2b4091e0dd090d2118728efe903b14af3bc17b9211add3d503d59f27b",
       },
       argument: "component",
       topics: [
