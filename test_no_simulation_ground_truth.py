@@ -89,6 +89,8 @@ EXPOSED_CONTRACTS = frozenset(
         "episode_recording",
         "item_manipulation",
         "item_perception",
+        "lift_motion",
+        "lift_state",
         "limb_motion",
         "limb_state",
         "motion_planning",
