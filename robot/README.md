@@ -265,6 +265,14 @@ or both, which pass their k-th waypoints together, around what the robot's depth
 the objects of its planning scene and each other, which `robot.execute_joint_path` runs, each arm's
 start passed as its expected start. `path_orientation_constraints` holds orientations along the whole
 path, such as a carried cup kept upright, at every state the move runs, in any order of the list.
+`planner.get_planning_scene` reports the default `world_clearance_m` and `self_clearance_m`.
+Pass the same `link_clearances` to both planning tasks and to `planner.check_joint_path`
+to check the same minimum gaps from occupied voxels and scene obstacles. Each entry
+names one link from `planner.describe_arms` and its `clearance_m`. For example,
+`[{"link_name":"openarm_left_ee_link1","clearance_m":0.005}]` requests an experimental
+5 mm gap for that finger. The self clearance stays in force. Use
+`planner.set_allowed_collision` for contact with a specific target object.
+
 `so101` has no depth camera, so its plan keeps clear of the objects a client enters and its own
 links alone, and what its hand holds of the links it may not touch; folded onto itself as it rests, its arm refuses a
 plan with `start_in_collision`: move it to `robot.move_to_home`, out of contact, and plan from there; and with five
