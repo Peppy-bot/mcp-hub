@@ -93,7 +93,9 @@ between the driven wheels of a differential base. A velocity names its `frame` a
 by the same rule.
 `robot.check_arm_move` says whether a `robot.move_arm` goal has a plan, and moves nothing.
 `robot.stop` ends every planned move in flight on the robot, whoever started it, through the
-robot's one backbone. A stopped lift or arm holds its measured position and the grippers keep
+robot's one backbone. The navigator sees the stop through the base's `drive_link` and cancels
+its motion goal. If the base's motion sensing is silent, the goal ends with
+`resource_unavailable`. A stopped lift or arm holds its measured position and the grippers keep
 their grip. The base comes to rest at its deceleration limits and stays there until more than
 0.5 s pass after the stop without a drive setpoint. Limb writers can send fresh commands
 subject to the robot's holds. An arm move that gives
@@ -143,14 +145,19 @@ A drive stream gives `leader_streaming`. An active base goal or moving base give
 The backbone checks each required measurement separately and returns `resource_unavailable`
 for missing or stale measurements.
 
-On a robot with a navigator,
-`navigator.navigate_to_pose` drives its mobile base to a `target` pose around what the robot's
-sensors have seen, the 2-D lidars and depth cameras fixed to the base: it plans a path, plans again
-as the sensors see more, slows and stops the base before an obstacle ahead and before a drop in the
-floor, and, when a try fails, empties its grid, turns in place, waits and backs up, once each,
-before it fails with `no_path` or `blocked`. `navigator.navigate_through_poses` drives the base
-through `poses` in their order to the last, with no rest at a pose before it, and, when it plans,
-drops the poses within its passed radius of the base, from the first. `navigator.compute_path` plans
+The navigator reads only depth cameras and 2-D lidars fixed to the base. It checks for
+obstacles up to the robot's full height with any lift fully raised. If a limb extends beyond
+the footprint, the navigator refuses the goal with `precondition_failed`. Call
+`robot.move_to_home` and wait for `robot.base_state` to report `parts_within_footprint`
+true before retrying.
+
+`navigator.navigate_to_pose` drives the base to a `target` pose around what the sensors
+have seen. It plans a path, plans again as the sensors see more, slows and stops the base
+before an obstacle ahead and before a drop in the floor. Its recoveries refresh the grid with
+new readings, turn in place, wait and back up, each at most once, before it fails with
+`no_path` or `blocked`. `navigator.navigate_through_poses` drives the base through `poses`
+in their order to the last, with no rest at a pose before it, and, when it plans, drops the
+poses within its passed radius of the base, from the first. `navigator.compute_path` plans
 the path such a navigation drives
 and moves nothing, and `navigator.follow_path` drives the base along a path the caller gives, with
 no plan, no retry and no recovery: it stops the base before an obstacle and fails with `blocked`.
@@ -178,9 +185,11 @@ point of each arm in the robot frame, at the time the robot measured it when the
 `final_opening` is the opening measured then: the target, where an object or the effort cap holds
 the jaws, or wherever they stood at the timeout.
 `robot.describe_sensors` names the robot frame and the frame of each sensor of the robot's design
-in the robot's tree of frames, with the arm that carries it, and `robot.lookup_transform` places
-one frame of the tree, where it stood at one time, in another as it stands at a time, such as a
-camera's frame at the capture time of a picture in the robot frame now. A pixel and its depth
+in the robot's tree of frames. Each `carried_by` entry matches `mounted_on` for the same sensor
+in `robot.get_capabilities` and `robot.list`. A wrist camera names its arm, a camera on the
+carriage names the lift, and a sensor fixed to the base gives an empty string.
+`robot.lookup_transform` places one frame at one time in another frame at a given time,
+such as a camera's frame at capture time in the robot frame now. A pixel and its depth
 become a point of the frame the picture's header names, which `robot.move_arm` takes with the
 picture's timestamp. A call whose frame or time the robot cannot place gives `unknown_frame`,
 `no_chain`, `extrapolation` or `broken_tree`.
