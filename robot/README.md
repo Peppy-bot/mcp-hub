@@ -383,10 +383,10 @@ peppy stack launch physical --with robot_control
 peppy stack join openarm:alpha --with openarm_v2,cameras                             # the real robot
 ```
 
-With access to the Waldo launchers, start the combined robot and its MCP endpoint together.
+With access to the Waldo launchers, start OpenAMRobot 2.0 and its MCP endpoint together.
 
 ```sh
-peppy stack launch botshare_openarm_simulation --with robot_control
+peppy stack launch openamrobot_simulation --with robot_control
 ```
 
 The endpoint address stays the same. Each stack determines its tools and resources.
