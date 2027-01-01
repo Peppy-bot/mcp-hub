@@ -33,7 +33,7 @@
         // contracts hub). With it, a launch that resolves other bytes for
         // `rgb_camera:v1` refuses instead of publishing schemas this file
         // never saw.
-        sha256: "17606c7a7219359a516c4660b49e1f4e924522a11ddfd3e9425d6b2c78353d7d",
+        sha256: "fc6102c9f884c62d60b241292e4cb2da8ab4b95c25613534f0a85162440af52e",
       },
 
       // A topic becomes a resource: the latest policy-approved snapshot,

@@ -222,7 +222,7 @@
       contract: {
         name: "robot_stop",
         tag: "v1",
-        sha256: "38b044a1982c6bb241b495ec05339d2b79e73e8057b319a416e4e1abaaae1c20",
+        sha256: "0b3d661c13c6bf7975ef97c1f93bf260a7071f616249566d64c13f0dcafc0328",
       },
       services: [
         {
@@ -273,7 +273,7 @@
       contract: {
         name: "base_state",
         tag: "v1",
-        sha256: "d6ce87326d686d707bd9f6c0e6db2151ed918437f0ede61ff74bc8614135a946",
+        sha256: "f219b9d3959e961ba30e6102c1fa472f95eca55e13f506294481da11b8d90125",
       },
       topics: [
         {
@@ -307,7 +307,7 @@
       contract: {
         name: "limb_state",
         tag: "v1",
-        sha256: "66cab668b1fe2ef795260adeda631feb7c29c90b0eb9a4b5c6bba65b89a765c4",
+        sha256: "697b559d190633307d7e291726ec7813f74529b1d8666ca73bcbf06b5cf22f0c",
       },
       topics: [
         {
@@ -340,7 +340,7 @@
       contract: {
         name: "collision_status",
         tag: "v1",
-        sha256: "1af91309efa7fe591d4aa34a66d41c9ac846127054db9414cb64b245d09166cd",
+        sha256: "48a0f4c992e701dc3778da777f7b678c9c89a95e9cd31544c8b55ba15ab4bab2",
       },
       topics: [
         {
@@ -367,7 +367,7 @@
       contract: {
         name: "motor_health",
         tag: "v1",
-        sha256: "c5485cd2b4091e0dd090d2118728efe903b14af3bc17b9211add3d503d59f27b",
+        sha256: "d00408634f955dd3a9df742530d47bec6e735ce5b38da8421c9b4a4f69c1fff3",
       },
       argument: "component",
       topics: [
@@ -394,7 +394,7 @@
       contract: {
         name: "alert",
         tag: "v1",
-        sha256: "71702fabcdb3acab3d056634541adf27bbc5975edbcf52b7b6cab534dfd40f7a",
+        sha256: "4d7bf1d2370d5e098534bb25f2d5fa271660e66a9eb0fab18b965329344885e0",
       },
       argument: "component",
       topics: [
@@ -423,7 +423,7 @@
       contract: {
         name: "rgb_camera",
         tag: "v1",
-        sha256: "17606c7a7219359a516c4660b49e1f4e924522a11ddfd3e9425d6b2c78353d7d",
+        sha256: "fc6102c9f884c62d60b241292e4cb2da8ab4b95c25613534f0a85162440af52e",
       },
       argument: "camera",
       topics: [
@@ -504,7 +504,7 @@
       contract: {
         name: "rgbd_camera",
         tag: "v1",
-        sha256: "15ef76a32df2a61e0cb009bc0f351d263fd49a22b71aa63025b0e126d8344d96",
+        sha256: "43b531a8e9e9ce79e8baef704a61d0828f7d1029ef45ddd357b79ad56acfb528",
       },
       argument: "camera",
       topics: [
@@ -766,7 +766,7 @@
       contract: {
         name: "motion_planning",
         tag: "v1",
-        sha256: "bfe2675a3f543e509bd7fddd55ad5a76bfe9103f7db43ef605c5e8bb02038ce3",
+        sha256: "19f66f57b5b60cf9f7dc0f8cb2bfc930cdee34ba0965a41e754494f4aa44c454",
       },
       actions: [
         {
@@ -999,7 +999,7 @@
       contract: {
         name: "room_map",
         tag: "v1",
-        sha256: "7760194f7a17fa428875c332c433e3cfe8f87dced92bf5a15c97b9d5e6704de4",
+        sha256: "c721300fbc1d0d087fec8eceeb5fe589d5bf475388e900099b6d6ba640e363e5",
       },
       topics: [
         {
