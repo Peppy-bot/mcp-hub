@@ -46,6 +46,8 @@ The robot's identity, guide, moves and state:
 | `robot.drive_base`          | `base_motion:v1` `drive_base`       | task, 125 s                     |
 | `robot.move_base`           | `base_motion:v1` `move_base`        | task, 125 s                     |
 | `robot.describe_base`       | `base_state:v1` `describe_base`     | read only, 2 s                  |
+| `robot.move_lift`           | `lift_motion:v1` `move_lift`        | task, 125 s                     |
+| `robot.describe_lift`       | `lift_state:v1` `describe_lift`     | read only, 2 s                  |
 | `navigator.navigate_to_pose` | `base_navigation:v1` `navigate_to_pose` | task, 60 s progress window |
 | `navigator.spin`            | `base_navigation:v1` `spin`         | task, 60 s progress window      |
 | `navigator.drive_on_heading` | `base_navigation:v1` `drive_on_heading` | task, 60 s progress window |
@@ -75,6 +77,7 @@ The robot's identity, guide, moves and state:
 | `robot.limb_state`          | `limb_state:v1` `limb_states`       | resource, 5 Hz at most, 2 s fresh |
 | `robot.collision_status`    | `collision_status:v1` `collision_status` | resource, 5 Hz at most     |
 | `robot.base_state`          | `base_state:v1` `base_states`       | resource, 5 Hz at most, 2 s fresh |
+| `robot.lift_state`          | `lift_state:v1` `lift_states`       | resource, 5 Hz at most, 2 s fresh |
 | `navigator.map_pose`        | `room_map:v1` `map_poses`           | resource, 5 Hz at most, 2 s fresh |
 
 `robot.move_arm`, `robot.move_arm_joints`, `robot.execute_joint_path` and `robot.move_gripper` name
@@ -90,15 +93,17 @@ between the driven wheels of a differential base. A velocity names its `frame` a
 by the same rule.
 `robot.check_arm_move` says whether a `robot.move_arm` goal has a plan, and moves nothing.
 `robot.stop` ends every planned move in flight on the robot, whoever started it, through the
-robot's backbone, which implements `robot_stop`. Then each arm holds where it stands, each gripper
-holds where it was commanded to be when the stop came, no gripper opens, and a mobile base comes to
-rest at its deceleration limits and is held at rest against the writer that streams velocities to
-it on `drive_link` until 0.5 s pass, from the stop on, with no velocity from it. An arm move that gives
+robot's one backbone. A stopped lift or arm holds its measured position and the grippers keep
+their grip. The base comes to rest at its deceleration limits and stays there until more than
+0.5 s pass after the stop without a drive setpoint. Limb writers can send fresh commands
+subject to the robot's holds. An arm move that gives
 `contact_gap_m` also ends on contact: it completes with `ended_on_contact` true once the
 measured grasp point falls farther behind its command than the gap, as it does when the arm sets a
 held item down. After an arm move that ended on contact, failed or was cancelled, the arm holds
-where it stands. A robot that is a mobile base has no limbs: the listing reports its `limbs` as null, with a note
-under `notes`. `robot.move_base` moves it to a `target` pose, which the robot places in `odom`, and
+where it stands.
+
+For a base alone, the listing reports `limbs` as null, with a note under `notes`.
+`robot.move_base` moves a mobile base to a `target` pose, which the robot places in `odom`, and
 `robot.drive_base` drives it at one `velocity` for a time, which the robot places in the robot
 frame and drives in it as the base moves, each by the frame rule when the robot takes the call.
 `odom` is the robot frame where the base stood when its odometry started, fixed to the floor. Both
@@ -112,12 +117,33 @@ rule, a placed target or velocity off the floor's plane or outside the base's li
 no fleet listing with `resource_unavailable`, a move while the base's motion sensing is silent with
 `resource_unavailable`, a move
 while the base's mode is neither standing nor moving with `precondition_failed`, a move while a
-leader streams to the base with `leader_streaming`, and a move while another runs with
-`precondition_failed`. A leader that streams during a move does not move the base until the move
-ends. `robot.describe_base` reports the base's odometry source, the limits of its velocity along x
+writer streams to the base with `leader_streaming`, and a move while another holds the base
+with `precondition_failed`. The base drops drive setpoints while the move runs.
+`robot.describe_base` reports the base's odometry source, the limits of its velocity along x
 and y and of its turn rate, each with its acceleration, deceleration, deadband and rest bound, and
 its outline in the robot frame, and the `robot.base_state` resource where its odometry places it in
-`odom`, the velocity it executes in the robot frame, and its mode. On a robot with a navigator,
+`odom`, the velocity it executes in the robot frame, and its mode.
+
+On a mobile robot with a lift, the base, lift and limbs move in separate groups, including
+under manual control. Both arms and grippers can work together. Drive only with the lift
+stationary and `parts_within_footprint` true in `robot.base_state`. Before lifting, stop the
+base and wait for the arms to settle at home with the grippers inside the footprint.
+`robot.move_to_home` closes the grippers and brings the arms home. Posture moves command
+only the arms and grippers.
+
+`robot.describe_lift` reports the joint, its limits, the named positions and `step_length`,
+the smallest distance in meters between adjacent states. `robot.lift_state` gives the measured
+position in meters and velocity in m/s at the measurement timestamp. `robot.move_lift` takes
+`joint_position` in meters, `duration_s` and `settle_timeout_s` from 0 to 60, and a positive
+`settle_tolerance_m`. A target within 0.001 m beyond a limit runs at that limit. The lift
+lengthens a short request to the fastest feasible travel time. A completed or cancelled move
+reports the measured `final_joint_position` in meters and `action_time` in wall-clock seconds.
+A drive stream gives `leader_streaming`. An active base goal or moving base gives
+`precondition_failed`.
+The backbone checks each required measurement separately and returns `resource_unavailable`
+for missing or stale measurements.
+
+On a robot with a navigator,
 `navigator.navigate_to_pose` drives its mobile base to a `target` pose around what the robot's
 sensors have seen, the 2-D lidars and depth cameras fixed to the base: it plans a path, plans again
 as the sensors see more, slows and stops the base before an obstacle ahead and before a drop in the
@@ -305,12 +331,13 @@ cameras' brightness and contrast and the navigator's occupancy grid, `map_grids`
 The server's `instructions` tell a model:
 
 - to list first and check every suggested tool against the selected robot's `tools`;
-- how to address the limbs, that a mobile base has none, which units apply, and the frame rule:
+- how to address the limbs, which units apply, and the frame rule:
   the frame and the timestamp of every point, pose and velocity, and the kinds of a call whose
   frame the robot cannot place;
 - how a mobile base moves, in which frame each base move places its target or its velocity and
   gives its result, and that a base runs one move at a time, a navigator goal that moves the base
   replacing the navigator's goal that runs, while `navigator.compute_path` runs beside it;
+- when to move the base, lift or limbs on a robot with all three, and which moves can run together;
 - how a navigator maps a room, saves and loads the map and localizes the base in it, and the map
   rule: the loaded map, the map frame, when the base is localized, the map names, where the maps are
   saved, the read of the base's odometry source that three of its tools wait for, and the order of a
@@ -344,11 +371,10 @@ navigator and the brain's model says what holds after the call. That sentence be
 The [launchers hub](https://github.com/Peppy-bot/launchers-hub) serves the exposure as the
 `robot_control` axis of every launcher with robots, selected with `--with robot_control`, one
 server for the stack, `mcp/fragments/robot_control.json5`.
-Every robot beside it is listed with its identity, where it carries its sensors and where each of
-its frames stands. An arm robot is listed with its limb state and where its design lets it work,
-on an OpenArm with its collision readout too, on an OpenArm v2 with its motion planner, on the
-physical robots with their drivers' motor health and alerts, with the backbone's moves, and with its
-brain and recorder whenever they run. A mobile base is listed with its base state and its moves, its
+Each robot lists the tools and resources its launcher links. A robot with arms lists its
+limb state and moves, and a robot with a lift lists its lift state, description and move.
+An OpenArm also lists its collision readout. The robot lists its motion planner, workspace,
+brain and recorder when they run. A mobile base is listed with its base state and its moves, its
 backbone's, and its navigator's when it runs one, and with the navigator's map tools when its copy
 runs a room mapper. A robot's camera rig adds the cameras, `cameras` on hardware and `cameras_sim`
 in simulation, so a robot without a rig is listed with no camera. The server reads one clock, the
@@ -363,6 +389,12 @@ peppy stack join so101_sim:charlie                                              
 peppy stack launch openarm_simulation --with isaac_sim,robot_control                 # Isaac Sim, this endpoint
 peppy stack launch physical --with robot_control
 peppy stack join openarm:alpha --with openarm_v2,cameras                             # the real robot
+```
+
+With access to the Waldo launchers, start OpenAMRobot 2.0 and its MCP endpoint together.
+
+```sh
+peppy stack launch openamrobot_simulation --with robot_control
 ```
 
 The endpoint address stays the same. Each stack determines its tools and resources.
